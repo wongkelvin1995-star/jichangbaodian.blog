@@ -1,0 +1,40 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import { gbFromMbps } from '@/lib/traffic';
+const headings = [
+  { depth: 2, slug: 'use', text: '开始估算' },
+  { depth: 2, slug: 'method', text: '公式与单位' },
+  { depth: 2, slug: 'table', text: '静态资料：每小时用量对照' },
+];
+const rates = [1, 2.5, 5, 8, 16, 25];
+---
+<Tool url="/tools/traffic/" h1="流量估算" headings={headings}>
+  <p class="prose">不知道该买 50GB 还是 300GB 时，先按自己的使用习惯估一个数。填入平均码率、每天使用时长和天数，工具按十进制单位算出大致用量。</p>
+  <section class="tool" aria-labelledby="use">
+    <h2 id="use" style="margin-top:0">开始估算</h2>
+    <form id="traffic-form" novalidate>
+      <div class="field"><label for="t-mbps">平均码率（Mbps）</label><input id="t-mbps" name="mbps" type="text" inputmode="decimal" value="5" aria-describedby="t-mbps-h" /><span class="hint" id="t-mbps-h">演示值：5 Mbps 约为常见高清视频的码率量级。</span></div>
+      <div class="field"><label for="t-hours">每天使用（小时）</label><input id="t-hours" name="hours" type="text" inputmode="decimal" value="2" /></div>
+      <div class="field"><label for="t-days">天数</label><input id="t-days" name="days" type="text" inputmode="numeric" value="30" /></div>
+      <div class="tool-actions"><button class="btn" type="submit">估算</button><button class="btn ghost" type="reset">恢复默认</button></div>
+    </form>
+    <div class="result" id="traffic-result" aria-live="polite"></div>
+  </section>
+  <section class="prose" aria-labelledby="method">
+    <h2 id="method">公式与单位</h2>
+    <p><strong>GB = Mbps × 秒 ÷ 8000。</strong>1 Mbps 是每秒 100 万比特，除以 8 得字节，再除以 10 亿得十进制 GB（1GB = 1000MB，1TB = 1000GB）。以 5 Mbps、每天 2 小时、30 天为例：5 × (2 × 3600 × 30) ÷ 8000 = 135GB。</p>
+    <p>估算不等于实际用量。码率会随清晰度波动，后台同步、系统更新、多台设备同时在线都会增加消耗；套餐后台是否按倍率计费，源资料未确认，以购买页为准。完整思路见<a href="/articles/traffic-budget/">如何估算一个月需要多少 GB</a>。</p>
+  </section>
+  <section aria-labelledby="table">
+    <h2 id="table">静态资料：每小时用量对照</h2>
+    <div class="table-wrap">
+      <table>
+        <caption>恒定码率下的用量（十进制 GB）。码率为演示取值，不是任何平台的官方数据。</caption>
+        <thead><tr><th scope="col">平均码率</th><th scope="col" class="num">每小时</th><th scope="col" class="num">每天 2 小时 × 30 天</th></tr></thead>
+        <tbody>
+          {rates.map((r) => <tr><th scope="row">{r} Mbps</th><td class="num">{gbFromMbps(r, 3600)!.toFixed(2)} GB</td><td class="num">{gbFromMbps(r, 3600 * 2 * 30)!.toFixed(1)} GB</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Tool>

@@ -1,0 +1,147 @@
+---
+// 三栏知识库布局：左栏栏目导航（220–260px）、中栏正文、右栏目录与工具（200–240px）。
+// ≤1024px 收起右栏并改用可键盘操作的折叠目录；≤768px 单栏。
+import Base from './Base.astro';
+import { SITE, NAV, abs, breadcrumbs, type Crumb } from '@/lib/site';
+import { articleCategory } from '@/lib/userData';
+
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+interface Props {
+  h1: string;
+  title: string;
+  description: string;
+  path: string;
+  headings?: Heading[];
+  summary?: string;
+  published?: string;
+  updated?: string;
+  faq?: { q: string; a: string }[];
+  related?: { href: string; title: string }[];
+  article?: boolean;
+  noindex?: boolean;
+  crumbs?: Crumb[];
+  wide?: boolean;
+}
+const { h1, title, description, path, headings = [], summary, published, updated, faq = [], related = [], article = false, noindex = false, wide = false } = Astro.props;
+const crumbs = Astro.props.crumbs ?? breadcrumbs(path, h1);
+const group = NAV.find((n) => n.children?.some((c) => c.href === path)) ?? NAV.find((n) => path.startsWith(n.href) && n.children);
+const sideItems = group?.children ?? NAV.map((n) => ({ href: n.href, label: n.label }));
+const sideTitle = group?.label ?? '栏目';
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+if (faq.length) toc.push({ depth: 2, slug: 'faq', text: '常见问题' });
+
+const jsonLd: Record<string, unknown>[] = [];
+if (article) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: h1,
+    description,
+    inLanguage: 'zh-CN',
+    mainEntityOfPage: abs(path),
+    datePublished: published,
+    dateModified: updated ?? published,
+    author: { '@type': 'Organization', name: SITE.author, url: abs('/about/') },
+    publisher: { '@type': 'Organization', name: SITE.name, url: abs('/') },
+  });
+}
+if (faq.length) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  });
+}
+---
+<Base title={title} description={description} path={path} crumbs={crumbs} ogType={article ? 'article' : 'website'} jsonLd={jsonLd} noindex={noindex}>
+  <div class="wrap">
+    <nav class="breadcrumbs" aria-label="面包屑">
+      <ol>
+        {crumbs.map((c, i) => <li>{i === crumbs.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</li>)}
+      </ol>
+    </nav>
+    <div class="doc">
+      <aside class="doc-left" aria-label="栏目导航">
+        <div>
+          <p class="side-title">{sideTitle}</p>
+          <nav aria-label={`${sideTitle}栏目`}>
+            <ul>
+              {sideItems.map((s) => <li><a href={s.href} aria-current={s.href === path ? 'page' : undefined}>{s.label}</a></li>)}
+            </ul>
+          </nav>
+        </div>
+      </aside>
+
+      <article class="doc-main">
+        <h1>{h1}</h1>
+        {(published || updated) && (
+          <p class="meta-line">
+            <span>{SITE.author}</span>
+            {published && <span>发布 <time datetime={published}>{published}</time></span>}
+            {updated && <span>更新 <time datetime={updated}>{updated}</time></span>}
+            <span>资料核查日 {SITE.dataDate}</span>
+          </p>
+        )}
+        {article && (
+          <p class="tool-actions" style="margin:-6px 0 18px">
+            <button type="button" class="fav-btn" data-bookmark={path} data-category={articleCategory(path)} aria-pressed="false">☆ 收藏本文</button>
+            <a class="small" href="/user/bookmarks/">我的知识收藏</a>
+          </p>
+        )}
+        {summary && <p class="lead-answer"><strong>直接答案：</strong>{summary}</p>}
+        {toc.length > 2 && (
+          <details class="toc-mobile">
+            <summary>本页目录</summary>
+            <ul class="toc">
+              {toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+            </ul>
+          </details>
+        )}
+        <div class={wide ? '' : 'prose'}>
+          <slot />
+        </div>
+        <slot name="blocks" />
+        {faq.length > 0 && (
+          <section class="prose" aria-labelledby="faq">
+            <h2 id="faq">常见问题</h2>
+            <dl class="faq">
+              {faq.map((f) => (<><dt>{f.q}</dt><dd>{f.a}</dd></>))}
+            </dl>
+          </section>
+        )}
+        {related.length > 0 && (
+          <section aria-labelledby="related">
+            <h2 id="related">继续阅读</h2>
+            <ul class="chips">
+              {related.map((r) => <li><a href={r.href}>{r.title}</a></li>)}
+            </ul>
+          </section>
+        )}
+        <slot name="footer" />
+      </article>
+
+      <aside class="doc-right" aria-label="本页目录与工具">
+        <div>
+          {toc.length > 0 && (
+            <>
+              <p class="side-title">本页目录</p>
+              <ul class="toc">
+                {toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+              </ul>
+            </>
+          )}
+          <p class="side-title" style="margin-top:20px">常用工具</p>
+          <ul class="toc">
+            <li><a href="/tools/match/">智慧选购助手</a></li>
+            <li><a href="/tools/cost/">年付/优惠计算</a></li>
+            <li><a href="/tools/checklist/">购买风险清单</a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>

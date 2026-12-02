@@ -1,0 +1,346 @@
+---
+// 企业门户模板：首页 30 个功能模块（data-module 编号 01–30；01 顶栏与 30 页脚位于 Base 布局）。
+import Base from '@/layouts/Base.astro';
+import BrandCard from '@/components/BrandCard.astro';
+import DataTables from '@/components/DataTables.astro';
+import { getCollection } from 'astro:content';
+import { SITE, abs, TOOLS } from '@/lib/site';
+import { brands, plans, evidence, SOURCE_DATE, lowestPlan, brandById } from '@/lib/data';
+import { formatFen, annualPerMonthFen } from '@/lib/pricing';
+import { comparePlans, trafficText } from '@/lib/match';
+import { COMPAT, SUB_STATUS_LABEL } from '@/data/compat';
+import type { SubStatus } from '@/lib/match';
+
+const articles = await getCollection('articles');
+const art = (url: string) => articles.find((a) => a.data.url === url)!.data;
+const featured = ['/articles/annual-vs-monthly/', '/articles/traffic-budget/', '/articles/pay-as-you-go/', '/articles/read-speedtest/', '/articles/subscription-privacy/', '/articles/discount-cost/'].map(art);
+
+// 模块 10：套餐筛选矩阵（按月流量档位统计真实月付套餐）
+const monthlyPlans = plans.filter((p) => p.cycleMonths === 1 && p.priceStatus === 'historical-listed' && p.trafficGB !== null && !p.custom);
+const bands = [
+  { label: '100GB 以下', min: 0, max: 99.99, q: 1 },
+  { label: '100–199GB', min: 100, max: 199.99, q: 100 },
+  { label: '200–499GB', min: 200, max: 499.99, q: 200 },
+  { label: '500–999GB', min: 500, max: 999.99, q: 500 },
+  { label: '1TB 及以上', min: 1000, max: Infinity, q: 1000 },
+].map((b) => {
+  const list = monthlyPlans.filter((p) => p.trafficGB! >= b.min && p.trafficGB! <= b.max).sort((x, y) => x.priceFen - y.priceFen);
+  return { ...b, count: list.length, brandCount: new Set(list.map((p) => p.brandId)).size, low: list[0], high: list[list.length - 1] };
+});
+
+// 模块 12：订阅状态统计
+const subCounts = new Map<SubStatus, number>();
+for (const c of COMPAT) subCounts.set(c.status, (subCounts.get(c.status) ?? 0) + 1);
+
+// 模块 17：示例比较（灵动云三种买法）
+const sample = comparePlans(plans, ['lingdong-01-1m', 'lingdong-05-12m', 'lingdong-06-once']);
+const sampleRows = sample.ok ? sample.rows : [];
+
+const lowestAnnual = brands.map((b) => lowestPlan(b.id, 12)!).reduce((a, b) => (b.priceFen < a.priceFen ? b : a));
+const evMonths = [...new Set(evidence.map((e) => e.observedAt?.slice(0, 7)).filter(Boolean))].sort();
+const linesClaim = (k: RegExp) => brands.filter((b) => k.test(b.network.find((n) => n.label === '线路')?.text ?? '')).length;
+
+const faq = [
+  { q: '机场宝典上的排序是测速排名吗？', a: '不是。前 12 家品牌的展示顺序是固定的编辑安排，后 8 家沿用资料顺序。本站没有自有实测，现有第三方记录条件各不相同，因此不发布速度或稳定性排名；按标价的客观排序在机场排行榜页面单独给出。' },
+  { q: '页面上的价格是现在的实际售价吗？', a: `不是实时售价。价格是历史公开档案的标价，资料核查日为 ${SOURCE_DATE}，限时档和活动档不保证在售，实际金额以各品牌结算页为准。` },
+  { q: '8 折优惠码对所有套餐都有效吗？', a: '未确认。19 家品牌的 8 折是用户确认的折扣比例，但具体适用哪些套餐、周期及能否叠加均未确认；灵动云、微风网络的历史记录还列有不适用的档位。星岛梦的折扣比例本身未确认。' },
+  { q: '为什么不直接给出折后最低价？', a: '因为适用范围未确认时，折后价只是假设。本站只展示未叠加优惠的标价，并提供计算工具：在你确认结算页折扣生效后，自行按标价乘以折扣率计算。' },
+  { q: '节点数量多是否代表可用节点多？', a: '不代表。源资料中的节点地区与数量是历史或宣传口径，不是实时在线清单；例如光速云的分区数字与“69 个节点”的总口径就不能直接相加对应。' },
+  { q: '本站为什么不提供订阅链接或免费节点？', a: '订阅链接包含个人令牌，公开等于把账户流量交给他人；免费节点来源不明、风险不可控。本站只做购买决策资料，不发布任何订阅链接、令牌或节点。' },
+];
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: abs('/'), inLanguage: 'zh-CN', description: SITE.homeDescription, potentialAction: { '@type': 'SearchAction', target: `${abs('/search/')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title={SITE.homeTitle} description={SITE.homeDescription} path="/" jsonLd={jsonLd}>
+  <!-- 02 智慧宝典首屏 -->
+  <section class="hero" data-module="02" aria-labelledby="hero-h1">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow" style="color:var(--gold)">机场推荐宝典 · 机场选购宝典</p>
+        <h1 id="hero-h1">机场宝典 · <em>一站式机场选购</em>与实用知识指南</h1>
+        <p class="lead">把 {brands.length} 家机场品牌的套餐标价、优惠码、订阅规则和公开测试记录放进同一套口径里比较。这里既是一份机场推荐宝典，也是一份机场选购宝典：先告诉你数据从哪来、哪些还没确认，再帮你按预算和用量做决定。</p>
+        <!-- 03 全站搜索入口 -->
+        <form class="hero-search" action="/search/" method="get" role="search" data-module="03" aria-label="全站搜索">
+          <label class="sr-only" for="hero-q">搜索品牌、套餐或文章</label>
+          <input id="hero-q" type="search" name="q" placeholder="搜索品牌、套餐或文章，例如：年付" autocomplete="off" />
+          <button class="btn gold" type="submit">搜索</button>
+        </form>
+        <div class="cta">
+          <a class="btn gold" href="/tools/match/">按预算筛套餐</a>
+          <a class="btn on-dark" href="/guide/choose/">机场怎么选</a>
+          <a class="btn on-dark" href="/user/">进入个人宝典</a>
+        </div>
+        <ul class="facts">
+          <li><b>{brands.length}</b>家品牌</li>
+          <li><b>{plans.length}</b>个套餐价格点</li>
+          <li><b>{evidence.length}</b>条第三方测试记录</li>
+          <li>资料核查日 <b style="font-size:1rem">{SOURCE_DATE}</b></li>
+        </ul>
+      </div>
+      <figure>
+        <svg viewBox="0 0 520 380" width="520" height="380" role="img" aria-labelledby="hero-svg-t">
+          <title id="hero-svg-t">概念示意：一本打开的宝典与由节点连成的知识网络</title>
+          <g stroke="#C6A875" stroke-width="1.2" opacity=".55" fill="none">
+            <path d="M260 150 120 70M260 150 400 62M260 150 70 170M260 150 452 168M260 150 190 40M260 150 330 36M120 70 190 40M400 62 330 36M70 170 120 70M452 168 400 62"/>
+          </g>
+          <g fill="#168D91">
+            <circle class="node" cx="120" cy="70" r="7"/><circle class="node" cx="400" cy="62" r="7"/><circle class="node" cx="70" cy="170" r="6"/><circle class="node" cx="452" cy="168" r="6"/><circle class="node" cx="190" cy="40" r="5"/><circle class="node" cx="330" cy="36" r="5"/>
+          </g>
+          <circle cx="260" cy="150" r="11" fill="#C6A875"/>
+          <path d="M60 230c70-26 136-22 200 14 64-36 130-40 200-14v112c-70-24-136-20-200 16-64-36-130-40-200-16V230Z" fill="#F5F7FA"/>
+          <path d="M260 244v114" stroke="#C6A875" stroke-width="3"/>
+          <g stroke="#0B2038" stroke-width="3" stroke-linecap="round" opacity=".35">
+            <path d="M92 256c44-12 88-10 134 8M92 280c44-12 88-10 134 8M92 304c44-12 88-10 134 8M294 264c46-18 90-20 134-8M294 288c46-18 90-20 134-8M294 312c46-18 90-20 134-8"/>
+          </g>
+          <path d="M60 230c70-26 136-22 200 14 64-36 130-40 200-14" fill="none" stroke="#C6A875" stroke-width="3"/>
+        </svg>
+        <figcaption>概念示意图，非实际网络拓扑，不代表任何官方认证</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <!-- 04 核心选购快速入口 / 05 预算需求选择器 / 06 2026 年度资料入口 -->
+    <div class="section-head"><h2>从这里开始</h2><p>先定预算和用量，再看品牌</p></div>
+    <div class="bento">
+      <section class="cell s5 goldline" data-module="04" aria-labelledby="m04">
+        <h3 id="m04">核心选购快速入口</h3>
+        <ul class="link-list">
+          <li><a href="/recommend/">机场推荐：不同需求的候选套餐</a><span>按预算、设备和使用场景分组，编辑推荐与客观排序分开。</span></li>
+          <li><a href="/guide/choose/">机场怎么选：决策顺序</a><span>预算 → 流量 → 设备与订阅 → 退款 → 线路 → 短期体验。</span></li>
+          <li><a href="/prices/">机场套餐宝典：价格与周期</a><span>20 家品牌全部档位的月付、年付与一次性标价。</span></li>
+          <li><a href="/guide/safety/">机场避坑宝典：风险与购买安全</a><span>长周期预付、退款与隐私要先看清。</span></li>
+        </ul>
+      </section>
+      <section class="cell s4 tint" data-module="05" aria-labelledby="m05">
+        <h3 id="m05">预算需求选择器</h3>
+        <form action="/tools/match/" method="get" class="tool" style="margin:0;padding:0;border:0;background:none">
+          <div class="field" style="margin-bottom:10px"><label for="q-budget">一次最多付多少（元）</label><input id="q-budget" name="budget" type="text" inputmode="decimal" placeholder="例如 100" /></div>
+          <div class="field" style="margin-bottom:10px"><label for="q-cycle">付款周期</label><select id="q-cycle" name="cycle"><option value="any">不限</option><option value="monthly">月付</option><option value="annual">年付</option><option value="one-time">一次性流量包</option></select></div>
+          <div class="field" style="margin-bottom:12px"><label for="q-gb">每月至少多少 GB</label><input id="q-gb" name="gb" type="text" inputmode="decimal" placeholder="例如 100" /></div>
+          <button class="btn" type="submit">查看匹配套餐</button>
+        </form>
+        <p class="small muted" style="margin:10px 0 0">不确定用量？先用<a href="/tools/traffic/">流量估算</a>。</p>
+      </section>
+      <section class="cell s3 navy" data-module="06" aria-labelledby="m06">
+        <p class="eyebrow">年度归档</p>
+        <h3 id="m06">2026 年度资料入口</h3>
+        <p class="small">以截至 {SOURCE_DATE} 的资料为基础归档：价格带、年内测试记录的时间分布、资料冲突清单。年度尚未结束，不是全年总结。</p>
+        <a class="btn gold" href="/annual/2026/">查看 2026 机场宝典</a>
+      </section>
+    </div>
+
+    <!-- 07 品牌资料摘要 / 08 编辑推荐专区 / 09 20 家品牌数据库 -->
+    <div class="section-head"><h2>品牌与证据</h2><p>一份机场大全宝典应有的资料底稿</p></div>
+    <div class="bento">
+      <section class="cell s12" data-module="07" aria-labelledby="m07" style="grid-column:1/-1">
+        <h3 id="m07">品牌资料摘要</h3>
+        <div class="bento" style="gap:16px">
+          <div class="s3"><div class="stat">{brands.length}</div><p class="small muted">家品牌，每家一份档案，字段口径一致</p></div>
+          <div class="s3"><div class="stat">{formatFen(lowestAnnual.priceFen)}</div><p class="small muted">记录中最低的年付标价（{brandById(lowestAnnual.brandId).name} {lowestAnnual.name}，{trafficText(lowestAnnual)}，一次付清，折合 {formatFen(annualPerMonthFen(lowestAnnual.priceFen), { fixed: true })}/月）</p></div>
+          <div class="s3"><div class="stat">19 + 1</div><p class="small muted">19 家优惠码为用户确认 8 折；星岛梦折扣比例未确认</p></div>
+          <div class="s3"><div class="stat">0</div><p class="small muted">条本站自有实测；现有 {evidence.length} 条均为第三方历史记录</p></div>
+        </div>
+      </section>
+      <section class="cell" data-module="08" aria-labelledby="m08" style="grid-column:1/-1">
+        <h3 id="m08">编辑推荐专区</h3>
+        <p class="small muted">以下 12 家为固定编辑展示顺序（商业/编辑安排，灵动云第一），序号不是性能排名。卡片内的价格为历史公开档案标价。</p>
+        <ul class="cards">{brands.filter((b) => b.editorFixed).map((b) => <BrandCard brand={b} heading="h4" />)}</ul>
+      </section>
+      <section class="cell s7" data-module="09" aria-labelledby="m09">
+        <h3 id="m09">20 家品牌数据库</h3>
+        <ul class="chips">{brands.map((b) => <li><a href={`/brands/${b.id}/`}>{b.name}</a></li>)}</ul>
+        <p class="small muted" style="margin:12px 0 0">每份档案包含套餐价格矩阵、优惠码状态、线路与协议说法、订阅规则、测试记录与来源。<a href="/brands/">进入数据库</a></p>
+      </section>
+      <section class="cell s5 tint" data-module="11" aria-labelledby="m11">
+        <h3 id="m11">品牌资料核验状态</h3>
+        <dl class="kv small">
+          <dt>优惠码折扣</dt><dd>19 家用户确认 · 1 家未确认</dd>
+          <dt>优惠码适用套餐</dt><dd>20 家均未确认</dd>
+          <dt>推广链接归属</dt><dd>19 家未独立核验 · 梯子云待核实</dd>
+          <dt>价格</dt><dd>历史公开档案，非实时</dd>
+          <dt>自有实测</dt><dd>无</dd>
+        </dl>
+        <p class="small" style="margin:12px 0 0"><a href="/brands/#status">查看逐家核验状态表</a></p>
+      </section>
+      <!-- 10 套餐筛选矩阵 -->
+      <section class="cell s8" data-module="10" aria-labelledby="m10">
+        <h3 id="m10">套餐筛选矩阵</h3>
+        <div class="table-wrap">
+          <table>
+            <caption>常规月付套餐按月流量分档（不含定制档与起价；历史标价）。</caption>
+            <thead><tr><th scope="col">月流量档位</th><th scope="col" class="num">套餐数</th><th scope="col" class="num">品牌数</th><th scope="col" class="num">标价区间</th><th scope="col">筛选</th></tr></thead>
+            <tbody>
+              {bands.map((b) => (
+                <tr><th scope="row">{b.label}</th><td class="num">{b.count}</td><td class="num">{b.brandCount}</td><td class="num">{b.low && b.high ? `${formatFen(b.low.priceFen)} – ${formatFen(b.high.priceFen)}` : '—'}</td><td><a href={`/tools/match/?cycle=monthly&gb=${b.q}`}>查看 ≥{b.q}GB 的月付<span class="sr-only">（{b.label}）</span></a></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <!-- 12 设备与订阅兼容性 -->
+      <section class="cell s4" data-module="12" aria-labelledby="m12">
+        <h3 id="m12">设备与订阅兼容性</h3>
+        <p class="small">第三方订阅（Clash、小火箭等）的公开资料状态：</p>
+        <dl class="kv small">{[...subCounts.entries()].map(([s, n]) => (<><dt>{SUB_STATUS_LABEL[s]}</dt><dd>{n} 家</dd></>))}</dl>
+        <p class="small muted" style="margin:10px 0 0">官方客户端可用不等于第三方订阅开放。<a href="/tools/compatibility/">按证据状态筛选</a></p>
+      </section>
+    </div>
+
+    <!-- 13–18 价格与比较 -->
+    <div class="section-head"><h2>价格与比较</h2><p>标价、折月、总量三种口径分开看</p></div>
+    <div class="bento">
+      <section class="cell s6" data-module="13" aria-labelledby="m13">
+        <h3 id="m13">月付价格研究</h3>
+        <DataTables kind="monthly" order="price" limit={6} />
+        <p class="small"><a href="/prices/">全部品牌的月付档位</a> · <a href="/recommend/budget/">便宜机场如何兼顾预算与流量</a></p>
+      </section>
+      <section class="cell s6" data-module="14" aria-labelledby="m14">
+        <h3 id="m14">最低年付及折月价</h3>
+        <DataTables kind="annual" order="price" limit={6} />
+        <p class="small"><a href="/articles/annual-vs-monthly/">年付折月不等于月付</a>：一次付清的才是你要付的钱。</p>
+      </section>
+      <section class="cell s7" data-module="15" aria-labelledby="m15">
+        <h3 id="m15">按量流量包研究</h3>
+        <DataTables kind="onetime" order="price" limit={6} />
+        <p class="small"><a href="/articles/pay-as-you-go/">不限时流量包是否适合低频备用</a></p>
+      </section>
+      <section class="cell s5 goldline" data-module="16" aria-labelledby="m16">
+        <h3 id="m16">优惠码中心</h3>
+        <ul class="chips">{brands.map((b) => <li><a href={`/brands/${b.id}/#coupon`}>{b.shortName} <code>{b.coupon.code}</code>{!b.coupon.discountRate && <span class="sr-only">（折扣未确认）</span>}</a></li>)}</ul>
+        <p class="small muted" style="margin:12px 0 0">19 家为用户确认 8 折，适用套餐未确认；星岛梦 <code>nmw888</code> 折扣比例未确认。<a href="/coupons/">优惠码怎么核对和使用</a></p>
+      </section>
+      <section class="cell s7" data-module="17" aria-labelledby="m17">
+        <h3 id="m17">套餐综合对比</h3>
+        <div class="table-wrap">
+          <table>
+            <caption>示例：灵动云三种买法放进同一口径（历史标价，未叠加优惠）。</caption>
+            <thead><tr><th scope="col">套餐</th><th scope="col">流量</th><th scope="col" class="num">一次应付</th><th scope="col" class="num">折合每月</th><th scope="col" class="num">每 GB 标价</th></tr></thead>
+            <tbody>
+              {sampleRows.map((r) => (<tr><th scope="row">{r.name} · {r.cycleLabel}</th><td>{r.trafficText}</td><td class="num">{formatFen(r.payFen)}</td><td class="num">{r.perMonthFen === null ? '—' : formatFen(r.perMonthFen, { fixed: true })}</td><td class="num">{r.perGBFen === null ? '—' : `¥${(r.perGBFen / 100).toFixed(3)}`}</td></tr>))}
+            </tbody>
+          </table>
+        </div>
+        <a class="btn" href="/tools/compare/">自选 2–4 个套餐比较</a>
+      </section>
+      <section class="cell s5 tint" data-module="18" aria-labelledby="m18">
+        <h3 id="m18">预算计算工具</h3>
+        <form id="cost-form" novalidate class="tool" style="margin:0;padding:0;border:0;background:none">
+          <div class="field"><label for="c-price">标价（元）</label><input id="c-price" name="price" type="text" inputmode="decimal" placeholder="例如 99" /></div>
+          <div class="field"><label for="c-months">周期（月）</label><select id="c-months" name="months"><option value="1">1</option><option value="3">3</option><option value="6">6</option><option value="12" selected>12</option><option value="24">24</option><option value="36">36</option></select></div>
+          <input type="hidden" name="rate" value="0.8" />
+          <label class="check small"><input type="checkbox" name="confirmed" /> <span>结算页已确认 8 折适用</span></label>
+          <div class="tool-actions"><button class="btn" type="submit">计算</button></div>
+        </form>
+        <div class="result small" id="cost-result" aria-live="polite"></div>
+        <p class="small muted" style="margin:10px 0 0">其他折扣率见<a href="/tools/cost/">完整计算器</a>。</p>
+      </section>
+    </div>
+
+    <!-- 19–24 知识与使用 -->
+    <div class="section-head"><h2>知识与使用</h2><p>读懂套餐页上的每一个词</p></div>
+    <div class="bento">
+      <section class="cell s4 navy" data-module="19" aria-labelledby="m19">
+        <p class="eyebrow">第一次购买</p>
+        <h3 id="m19">新手阅读路线</h3>
+        <ol class="small" style="padding-left:1.3em;margin:0">
+          <li><a href="/guide/beginners/">第一次购买需要准备什么</a></li>
+          <li><a href="/knowledge/">阅读套餐前必须知道的术语</a></li>
+          <li><a href="/articles/traffic-budget/">估算一个月需要多少 GB</a></li>
+          <li><a href="/guide/buy/">付款前必须确认的条款</a></li>
+          <li><a href="/tools/checklist/">过一遍购买风险清单</a></li>
+        </ol>
+      </section>
+      <section class="cell s4" data-module="20" aria-labelledby="m20">
+        <h3 id="m20">选购决策指南</h3>
+        <ul class="link-list">
+          <li><a href="/guide/choose/">{art('/guide/choose/').title}</a></li>
+          <li><a href="/recommend/stability/">{art('/recommend/stability/').title}</a></li>
+          <li><a href="/recommend/premium/">{art('/recommend/premium/').title}</a></li>
+          <li><a href="/rankings/">{art('/rankings/').title}</a></li>
+        </ul>
+        <p class="small" style="margin:10px 0 0"><a href="/guide/">全部十篇指南</a></p>
+      </section>
+      <section class="cell s4" data-module="21" aria-labelledby="m21">
+        <h3 id="m21">网络线路知识</h3>
+        <p class="small">20 家的线路说法中，提到 IPLC 的有 {linesClaim(/IPLC/)} 家，提到 IEPL 的有 {linesClaim(/IEPL/)} 家，提到 BGP 的有 {linesClaim(/BGP/)} 家——全部是品牌说明或第三方记录，没有一条是独立线路验证。</p>
+        <ul class="link-list">
+          <li><a href="/guide/lines/">如何核对专线套餐权益</a></li>
+          <li><a href="/guide/network/">科学上网宝典：网络代理服务基础</a></li>
+          <li><a href="/guide/vpn/">机场与 VPN 如何按需求区分</a></li>
+        </ul>
+      </section>
+      <section class="cell s4" data-module="22" aria-labelledby="m22">
+        <h3 id="m22">客户端中心</h3>
+        <ul class="link-list">
+          <li><a href="/clients/clash/">Clash 机场宝典</a><span>按套餐权限而不是品牌判断兼容性。</span></li>
+          <li><a href="/clients/shadowrocket/">小火箭机场宝典</a><span>iPhone、iPad 购买前的设备与订阅核对。</span></li>
+          <li><a href="/guide/subscription/">机场订阅宝典</a><span>订阅是什么权限，为什么不能外传。</span></li>
+        </ul>
+      </section>
+      <section class="cell s4" data-module="23" aria-labelledby="m23">
+        <h3 id="m23">使用帮助与故障排查</h3>
+        <ul class="link-list">
+          <li><a href="/guide/usage/">日常维护与问题记录</a><span>流量查看、订阅更新、求助前要记录什么。</span></li>
+          <li><a href="/articles/support-checklist/">买错套餐后如何咨询客服</a><span>哪些信息要给，哪些绝不能发。</span></li>
+          <li><a href="/articles/migration-checklist/">更换服务前的迁移检查</a><span>旧订阅到期、自动续费与并行验证。</span></li>
+        </ul>
+      </section>
+      <section class="cell s4 goldline" data-module="24" aria-labelledby="m24">
+        <h3 id="m24">风险与退款提醒</h3>
+        <ul class="small" style="padding-left:1.2em;margin:0 0 10px">
+          <li>年付、多年付是一次付清，服务变化的风险由预付方承担。</li>
+          <li>各品牌退款、试用规则需从账号中心或客服确认，源资料均未承诺响应时效；部分档案称不支持退款。</li>
+          <li>限时档、活动档不保证在售，续费价未确认。</li>
+          <li>推广入口归属未经独立核验，付款前确认站点。</li>
+        </ul>
+        <a class="btn ghost" href="/tools/checklist/">打开购买风险清单</a>
+      </section>
+    </div>
+
+    <!-- 25–29 研究与运营 -->
+    <div class="section-head"><h2>研究与运营</h2><p>证据、文章与本站的边界</p></div>
+    <div class="bento">
+      <section class="cell s5 tint" data-module="25" aria-labelledby="m25">
+        <h3 id="m25">真实实测证据</h3>
+        <p class="small">本站目前<strong>没有自有实测</strong>，因此这里不放图表。资料库中有 {evidence.length} 条第三方历史测试记录，分布在 {evMonths.join('、')}，工具、地点与时段各不相同，不能横向比较。</p>
+        <p class="small">将来导入自有截图时，每条须注明工具与版本、日期时段、地点运营商、被测套餐与节点、指标定义和局限，并遮盖 IP 与令牌。</p>
+        <a class="btn ghost" href="/evidence/">查阅全部记录与方法</a>
+      </section>
+      <section class="cell s7" data-module="26" aria-labelledby="m26">
+        <h3 id="m26">精选原创文章</h3>
+        <ul class="link-list">
+          {featured.map((a) => <li><a href={a.url}>{a.title}</a><span>{a.description.slice(0, 46)}…</span></li>)}
+        </ul>
+        <p class="small" style="margin:10px 0 0"><a href="/articles/">全部文章</a></p>
+      </section>
+      <section class="cell" data-module="27" aria-labelledby="m27" style="grid-column:1/-1">
+        <h3 id="m27">常见问题</h3>
+        <dl class="faq bento" style="gap:8px 32px">
+          {faq.map((f) => <div class="s6"><dt>{f.q}</dt><dd class="small">{f.a}</dd></div>)}
+        </dl>
+      </section>
+      <section class="cell s8" data-module="28" aria-labelledby="m28">
+        <h3 id="m28">资料来源及商业披露</h3>
+        <p class="small">全部数据解析自站点所有者提供的品牌资料文件（核查日 {SOURCE_DATE}，为公开资料检索与优惠码确认日，不是现场验券或实测日）。价目主要参考公开品牌档案站点，测试记录来自第三方历史报告；公开来源之间可能相互转载，不视为独立验证。</p>
+        <p class="small">品牌页与推荐位的“前往”按钮是带 <code>rel="sponsored"</code> 的推广链接，本站可能获得佣金；前 12 家的展示顺序是编辑安排。本站不是任何品牌的官方网站。梯子云的指定入口目的品牌待核实，暂不提供购买按钮。</p>
+        <p class="small" style="margin:0"><a href="/about/#sources">资料来源详情</a> · <a href="/about/#disclosure">商业披露全文</a> · <a href="/about/#method">编辑方法</a></p>
+      </section>
+      <section class="cell s4" data-module="29" aria-labelledby="m29">
+        <h3 id="m29">联系纠错</h3>
+        <p class="small">发现价格、套餐名或说法与品牌当前公开信息不一致？纠错需要：页面地址、你看到的当前信息、可公开查证的来源。请勿提供含账号、订阅链接或令牌的截图。</p>
+        <a class="btn ghost" href="/about/#contact">纠错说明</a>
+      </section>
+    </div>
+
+    <section aria-labelledby="tools-h" style="margin-top:56px">
+      <div class="section-head" style="margin-top:0"><h2 id="tools-h">八个选购工具</h2></div>
+      <ul class="chips">{TOOLS.map((t) => <li><a href={t.href} title={t.desc}>{t.name}</a></li>)}</ul>
+    </section>
+  </div>
+</Base>
+<script>
+  import '@/scripts/tools.ts';
+</script>

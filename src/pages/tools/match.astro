@@ -1,0 +1,45 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import ToolData from '@/components/ToolData.astro';
+import DataTables from '@/components/DataTables.astro';
+const headings = [
+  { depth: 2, slug: 'use', text: '开始筛选' },
+  { depth: 2, slug: 'rules', text: '筛选规则' },
+  { depth: 2, slug: 'example', text: '使用示例' },
+  { depth: 2, slug: 'static', text: '静态资料：各品牌最低记录价' },
+];
+---
+<Tool url="/tools/match/" h1="智慧选购助手" headings={headings}>
+  <p class="prose">填入你愿意<strong>一次支付</strong>的上限、付款周期和每月大概要用的流量，助手会从 20 家品牌的历史标价套餐中筛出符合条件的档位，并按标价从低到高排列。排序只看价格，与编辑展示顺序无关，也不会优先展示任何品牌。</p>
+  <section class="tool" aria-labelledby="use">
+    <h2 id="use" style="margin-top:0">开始筛选</h2>
+    <form id="match-form" novalidate>
+      <div class="field"><label for="m-budget">单次付款预算上限（元）</label><input id="m-budget" name="budget" type="text" inputmode="decimal" placeholder="例如 100，留空为不限" aria-describedby="m-budget-h" /><span class="hint" id="m-budget-h">年付按一次付清的总额比较。</span></div>
+      <div class="field"><label for="m-cycle">付款周期</label><select id="m-cycle" name="cycle"><option value="any">不限</option><option value="monthly">月付</option><option value="annual">年付</option><option value="one-time">一次性流量包</option></select></div>
+      <div class="field"><label for="m-gb">最低流量（GB）</label><input id="m-gb" name="gb" type="text" inputmode="decimal" placeholder="例如 100，留空为不限" aria-describedby="m-gb-h" /><span class="hint" id="m-gb-h">周期包按每月额度，一次性包按总量。</span></div>
+      <div class="field"><label for="m-sub">订阅需求</label><select id="m-sub" name="sub"><option value="any">官方客户端即可</option><option value="third-party">需要第三方订阅的公开依据</option></select></div>
+      <div class="tool-actions"><button class="btn" type="submit">筛选套餐</button><button class="btn ghost" type="reset">清空</button></div>
+    </form>
+    <div class="result" id="match-result" aria-live="polite"></div>
+  </section>
+  <section class="prose" aria-labelledby="rules">
+    <h2 id="rules">筛选规则</h2>
+    <ul>
+      <li><strong>未知不算支持。</strong>流量为“客服约定”的定制档不会通过流量条件；第三方订阅资料为“未确认、冲突、曾暂停”的品牌不会通过订阅条件。</li>
+      <li><strong>起价不参与。</strong>标价带“+”的档位只是下限，不进入结果。</li>
+      <li><strong>不计算折后价。</strong>优惠码适用套餐均未确认，结果一律显示未叠加优惠的标价。</li>
+      <li><strong>需要第三方订阅时</strong>，灵动云只有破晓、凌霄两档会出现，因为源资料写明仅这两档可向客服申请；有公开教程或公开记录的品牌会出现，但仍须自行向客服确认。</li>
+    </ul>
+  </section>
+  <section class="prose" aria-labelledby="example">
+    <h2 id="example">使用示例</h2>
+    <p>预算填 <code>100</code>、周期选“年付”、流量填 <code>50</code>：结果是年付总额不超过 100 元且每月额度不低于 50GB 的年包，例如飞猫云学生版（¥84/年，50GB/月）和梯子云天梯随行年度保活（¥89/年，60GB/月）。无忧连接 MINI链接（¥79/年）因每月 40GB 低于条件而不会出现。</p>
+    <p>筛完后可把候选放进<a href="/tools/compare/">套餐比较</a>，再用<a href="/tools/checklist/">购买风险清单</a>逐项核对。</p>
+  </section>
+  <section aria-labelledby="static">
+    <h2 id="static">静态资料：各品牌最低记录价</h2>
+    <DataTables kind="monthly" order="price" />
+    <DataTables kind="annual" order="price" />
+  </section>
+  <ToolData />
+</Tool>

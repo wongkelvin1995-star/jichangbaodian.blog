@@ -1,0 +1,24 @@
+---
+import Doc from '@/layouts/Doc.astro';
+import Directory from '@/components/Directory.astro';
+import { getCollection } from 'astro:content';
+import { staticPage } from '@/lib/pages';
+const p = staticPage('/guide/');
+const all = await getCollection('articles');
+const pick = (urls: string[]) => urls.map((u) => all.find((a) => a.data.url === u)!).map((a) => ({ href: a.data.url, title: a.data.title, desc: a.data.summary }));
+const step1 = pick(['/guide/beginners/', '/guide/choose/', '/knowledge/']);
+const step2 = pick(['/guide/subscription/', '/guide/lines/', '/guide/network/', '/guide/vpn/']);
+const step3 = pick(['/guide/buy/', '/guide/safety/', '/guide/usage/']);
+const headings = [
+  { depth: 2, slug: 'step1', text: '第一步：定预算和流量' },
+  { depth: 2, slug: 'step2', text: '第二步：核对设备、订阅与线路' },
+  { depth: 2, slug: 'step3', text: '第三步：付款前后要做的事' },
+];
+---
+<Doc h1="机场选购指南目录" title={`${p.title} - 机场宝典`} description={p.description} path={p.url} headings={headings} wide>
+  <p class="prose">这十篇指南按实际购买顺序排列：先弄清自己要花多少钱、用多少流量，再核对设备和订阅权限，最后检查退款与风险。每篇只回答一个问题，互不重复；涉及具体价格时引用的都是<a href="/prices/">套餐价格表</a>中的历史公开档案标价。</p>
+  <section aria-labelledby="step1"><h2 id="step1">第一步：定预算和流量</h2><Directory items={step1} /></section>
+  <section aria-labelledby="step2"><h2 id="step2">第二步：核对设备、订阅与线路</h2><Directory items={step2} /></section>
+  <section aria-labelledby="step3"><h2 id="step3">第三步：付款前后要做的事</h2><Directory items={step3} /></section>
+  <p class="prose">读完想直接动手，可以用<a href="/tools/match/">智慧选购助手</a>按预算筛套餐，再用<a href="/tools/checklist/">购买风险清单</a>逐项核对。</p>
+</Doc>

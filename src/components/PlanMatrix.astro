@@ -1,0 +1,34 @@
+---
+// 单个品牌的套餐 × 周期价格矩阵（历史公开档案标价）。
+import { packagesOf, CYCLE_COLUMNS, brandById } from '@/lib/data';
+import { trafficText } from '@/lib/match';
+interface Props {
+  brandId: string;
+  caption?: boolean;
+}
+const { brandId, caption = true } = Astro.props;
+const brand = brandById(brandId);
+const rows = packagesOf(brandId);
+const cols = CYCLE_COLUMNS.filter((c) => rows.some((r) => r.byCycle.has(c.months)));
+---
+<div class="table-wrap">
+  <table>
+    {caption && <caption>{brand.name}：历史公开档案标价（元，未叠加优惠码）。— 表示所选档案未列该周期，不代表免费或停售；+ 表示起价。</caption>}
+    <thead>
+      <tr>
+        <th scope="col">套餐</th>
+        <th scope="col">流量</th>
+        {cols.map((c) => <th scope="col" class="num">{c.label}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th scope="row">{r.name}{r.first.limited && <> <span class="tag warn">限时/活动</span></>}{r.first.custom && <> <span class="tag">定制</span></>}</th>
+          <td>{trafficText(r.first)}</td>
+          {cols.map((c) => <td class="num">{r.byCycle.get(c.months)?.priceText ?? '—'}</td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

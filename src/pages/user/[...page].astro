@@ -1,0 +1,56 @@
+---
+// 个人宝典中心：15 个独立 URL，共用一个外壳。全部 noindex，不进入 sitemap、搜索索引与 IndexNow。
+// 桌面端：左侧功能导航 + 右侧工作台；移动端：顶部资料卡 + 纵向功能卡片。
+import Base from '@/layouts/Base.astro';
+import '@/styles/user.css';
+import { USER_PAGES, userHref } from '@/lib/userData';
+
+export function getStaticPaths() {
+  return USER_PAGES.map((p) => ({ params: { page: p.slug || undefined }, props: { page: p } }));
+}
+const { page } = Astro.props;
+const path = userHref(page.slug);
+const crumbs = [{ name: '首页', href: '/' }, { name: '个人中心', href: '/user/' }, ...(page.slug ? [{ name: page.title, href: path }] : [])];
+---
+<Base title={`${page.title}｜机场宝典个人中心`} description={`机场宝典个人中心 · ${page.title}：${page.desc}数据仅保存在当前浏览器。`} path={path} noindex>
+  <div class="uc" data-user-page={page.key}>
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="面包屑">
+        <ol>{crumbs.map((c, i) => <li>{i === crumbs.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</li>)}</ol>
+      </nav>
+      <div class="uc-grid">
+        <aside class="uc-side" aria-label="个人中心导航">
+          <div class="uc-profile">
+            <span class="uc-avatar" data-uc-avatar aria-hidden="true">宝</span>
+            <div>
+              <p class="uc-name" data-uc-name>未命名访客</p>
+              <p class="uc-mode">免注册模式 · 数据仅存本机</p>
+            </div>
+          </div>
+          <details class="uc-nav" open>
+            <summary>功能导航</summary>
+            <ul>
+              {USER_PAGES.map((p) => <li><a href={userHref(p.slug)} aria-current={p.key === page.key ? 'page' : undefined}>{p.title}</a></li>)}
+            </ul>
+          </details>
+        </aside>
+        <section class="uc-main" aria-labelledby="uc-h1">
+          <header class="uc-head">
+            <h1 id="uc-h1">{page.title}</h1>
+            <p>{page.desc}</p>
+          </header>
+          <div id="uc-app" aria-live="polite">
+            <p class="uc-empty">正在载入个人数据…</p>
+          </div>
+          <noscript><p class="uc-note">个人中心的全部功能在浏览器本地运行，需要启用 JavaScript。公开的品牌档案、价格表与文章不受影响，可直接从上方导航访问。</p></noscript>
+          <p class="uc-note">
+            免注册模式：你的收藏、套餐记录与偏好只保存在当前浏览器（localStorage），不会上传；清除浏览器数据、换浏览器或换设备后会丢失，可在<a href="/user/settings/">个人资料设置</a>中导出 JSON 备份。请勿在任何备注中填写订阅链接、账号密码或令牌。
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+</Base>
+<script>
+  import '@/scripts/user.ts';
+</script>

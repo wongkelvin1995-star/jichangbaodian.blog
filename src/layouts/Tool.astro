@@ -1,0 +1,19 @@
+---
+// 工具/帮助模板：静态说明 + 交互区 + 使用示例 + 无 JS 基本资料。
+import Doc from './Doc.astro';
+import { staticPage } from '@/lib/pages';
+interface Props {
+  url: string;
+  h1: string;
+  headings?: { depth: number; slug: string; text: string }[];
+}
+const { url, h1, headings = [] } = Astro.props;
+const p = staticPage(url);
+---
+<Doc h1={h1} title={p.title.includes('机场宝典') ? p.title : `${p.title} - 机场宝典`} description={p.description} path={url} headings={headings} noindex={!p.index} wide>
+  <slot />
+  <noscript><p class="notice warn">此工具的交互部分需要启用 JavaScript。本页的说明、示例和下方的静态资料在未启用脚本时仍可阅读。</p></noscript>
+</Doc>
+<script>
+  import '@/scripts/tools.ts';
+</script>

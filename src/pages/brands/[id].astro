@@ -1,0 +1,138 @@
+---
+// 品牌档案模板：每家品牌一页，全部字段来自源资料并保留限定语。
+import Doc from '@/layouts/Doc.astro';
+import PlanMatrix from '@/components/PlanMatrix.astro';
+import AffiliateLink from '@/components/AffiliateLink.astro';
+import Disclosure from '@/components/Disclosure.astro';
+import { brands, evidenceOf, lowestPlan, richText, SOURCE_DATE } from '@/lib/data';
+import { formatFen, annualPerMonthFen } from '@/lib/pricing';
+import { trafficText } from '@/lib/match';
+import { COMPAT, SUB_STATUS_LABEL } from '@/data/compat';
+import type { Brand } from '@/lib/types';
+
+export function getStaticPaths() {
+  return brands.map((brand) => ({ params: { id: brand.id }, props: { brand } }));
+}
+interface Props {
+  brand: Brand;
+}
+const { brand: b } = Astro.props;
+const m = lowestPlan(b.id, 1);
+const a = lowestPlan(b.id, 12);
+const ev = evidenceOf(b.id);
+const compat = COMPAT.find((c) => c.brandId === b.id)!;
+const prev = brands.find((x) => x.editorOrder === b.editorOrder - 1);
+const next = brands.find((x) => x.editorOrder === b.editorOrder + 1);
+const path = `/brands/${b.id}/`;
+const title = `${b.name}资料档案｜套餐价格、优惠码与订阅规则 - 机场宝典`;
+const description = `${b.name}：${b.positioning?.split('；')[0] ?? '品牌资料'}。${m ? `最低记录月付${formatFen(m.priceFen)}（${m.name}）` : ''}${a ? `，最低记录年付${formatFen(a.priceFen)}一次付清` : ''}；优惠码${b.coupon.code}${b.coupon.discountRate ? '为用户确认8折' : '折扣未确认'}。含线路说法、订阅规则与第三方测试记录来源。`;
+const headings = [
+  { depth: 2, slug: 'overview', text: '资料摘要' },
+  { depth: 2, slug: 'plans', text: '套餐与价格' },
+  { depth: 2, slug: 'coupon', text: '优惠码' },
+  { depth: 2, slug: 'network', text: '网络与服务' },
+  { depth: 2, slug: 'subscription', text: '订阅与客户端' },
+  { depth: 2, slug: 'evidence', text: '测试证据' },
+  { depth: 2, slug: 'fit', text: '适合谁比较' },
+  { depth: 2, slug: 'sources', text: '来源与约束' },
+];
+---
+<Doc h1={`${b.name}资料档案`} title={title} description={description} path={path} headings={headings} wide>
+  <section aria-labelledby="overview">
+    <h2 id="overview">资料摘要</h2>
+    <dl class="kv">
+      <dt>品牌</dt><dd>{b.name}{b.aliases.length > 0 && `（别名：${b.aliases.join('、')}）`}</dd>
+      <dt>定位</dt><dd>{b.positioning}</dd>
+      <dt>编辑展示顺序</dt><dd>第 {b.editorOrder} 位（{b.editorFixed ? '固定编辑安排' : '沿用资料顺序'}，不是性能排名）</dd>
+      {m && <><dt>最低记录月付</dt><dd>{formatFen(m.priceFen)}（{m.name}，{trafficText(m)}）{m.limited && '；限时/活动档，不保证在售'}</dd></>}
+      {a && <><dt>最低记录年付</dt><dd>{formatFen(a.priceFen)} 一次付清（{a.name}，{trafficText(a)}），折合 {formatFen(annualPerMonthFen(a.priceFen), { fixed: true })}/月，非按月扣款</dd></>}
+      <dt>官网</dt><dd set:html={b.officialNote ? richText(b.officialNote) : '独立官方域名未确认。'} />
+      <dt>资料核查</dt><dd>{b.verifiedLine?.replace('核实日期：', '') ?? SOURCE_DATE}</dd>
+    </dl>
+    <p class="tool-actions" style="margin-top:14px">
+      <AffiliateLink brand={b} />
+      <button type="button" class="fav-btn" data-fav-brand={b.id} aria-pressed="false" aria-label={`收藏${b.name}`}>☆ 收藏</button>
+      <a class="btn ghost" href="/user/favorites/">我的收藏</a>
+    </p>
+    {b.affiliateStatus === 'destination-unverified' ? (
+      <div class="notice warn"><p>源资料警示：指定入口的公开抓取标题为“灵动云线路检测”，目的品牌未确认。在归属核实之前，本站保留原链接文本但不提供购买按钮。</p></div>
+    ) : (
+      <p class="small muted">上方为用户提供的指定推广链接（rel="sponsored"），可达性与官网归属未经本站独立核验，本站不是该品牌官方。</p>
+    )}
+  </section>
+
+  <section aria-labelledby="plans">
+    <h2 id="plans">套餐与价格</h2>
+    <PlanMatrix brandId={b.id} />
+    <ul class="small">
+      <li>周期套餐的流量为每月额度；标注“总量”的为一次性流量包，不能当作月流量。</li>
+      <li>年付、多年付为一次付清；折月价只用于换算。</li>
+      {b.priceNotes.filter((n) => !/^主/.test(n)).map((n) => <li>{n}</li>)}
+    </ul>
+    <p class="small">想把其中几档与其他品牌并排比较，可用<a href="/tools/compare/">套餐比较</a>；全部品牌见<a href="/prices/">套餐价格表</a>。</p>
+  </section>
+
+  <section aria-labelledby="coupon">
+    <h2 id="coupon">优惠码</h2>
+    <p>
+      优惠码：<code>{b.coupon.code}</code>
+      <span class={`tag ${b.coupon.discountRate ? 'teal' : 'warn'}`}>{b.coupon.discountRate ? '8 折 · 用户确认' : '折扣比例未确认'}</span>
+    </p>
+    <p>{b.coupon.note}</p>
+    <p class="small muted">
+      {b.coupon.discountRate
+        ? '核验来源：用户确认，本站未独立验券。由于具体适用套餐未确认，本页不展示任何折后价；若结算页确认适用，应付 = 标价 × 0.8。'
+        : '该码为用户指定，公开资料多标注新人 9 折但未验券；本站不套用 8 折，也不计算折后价。'}
+      核对步骤见<a href="/coupons/">机场优惠码说明</a>。
+    </p>
+  </section>
+
+  <section aria-labelledby="network">
+    <h2 id="network">网络与服务</h2>
+    <dl class="kv">
+      {b.network.filter((n) => !/客户端/.test(n.label ?? '')).map((n) => (<><dt>{n.label ?? '说明'}</dt><dd style="font-weight:400" set:html={richText(n.text)} /></>))}
+    </dl>
+    <p class="small muted">以上为品牌说明或第三方记录，不是独立线路验证，也不是实时节点清单。线路术语的证据范围见<a href="/guide/lines/">专线套餐权益核对</a>。</p>
+  </section>
+
+  <section aria-labelledby="subscription">
+    <h2 id="subscription">订阅与客户端</h2>
+    <p>第三方订阅资料状态：<span class={`tag ${['by-request-some-plans', 'public-tutorial', 'public-record'].includes(compat.status) ? 'teal' : 'warn'}`}>{SUB_STATUS_LABEL[compat.status]}</span>{compat.plans.length > 0 && <> 仅限套餐：{compat.plans.join('、')}</>}</p>
+    <blockquote class="small">{compat.quote}</blockquote>
+    <p class="small muted">状态描述的是公开资料说法，不代表本站验证过可用；官方客户端可用不等于支持 Clash 或 Shadowrocket。购买前请按<a href="/guide/subscription/">订阅与设备适配</a>的步骤向客服确认。</p>
+  </section>
+
+  <section aria-labelledby="evidence">
+    <h2 id="evidence">测试证据</h2>
+    {ev.length > 0 ? (
+      <ul>
+        {ev.map((e) => (
+          <li>
+            {e.conditions}
+            {e.sourceUrl && <> 来源：<a href={e.sourceUrl} rel="nofollow noopener external" target="_blank">{new URL(e.sourceUrl).hostname}</a></>}
+          </li>
+        ))}
+      </ul>
+    ) : <p>源资料未收录可引用的第三方测试记录。</p>}
+    <p class="small muted">{b.ownEvidenceNote ?? '本站未导入自有原始测速截图；以上为第三方历史记录，不能视为当前速度或长期稳定性。'} 阅读方法见<a href="/articles/read-speedtest/">如何阅读测速截图</a>。</p>
+  </section>
+
+  <section aria-labelledby="fit">
+    <h2 id="fit">适合谁比较</h2>
+    <ul>{b.scenarios.map((s) => <li>{s}</li>)}</ul>
+  </section>
+
+  <section aria-labelledby="sources">
+    <h2 id="sources">来源与约束</h2>
+    <ul class="small">{b.sourceNotes.map((s) => <li set:html={richText(s)} />)}</ul>
+  </section>
+
+  <Fragment slot="footer">
+    <Disclosure />
+    <nav aria-label="相邻品牌" class="tool-actions" style="margin-top:20px">
+      {prev && <a class="btn ghost" href={`/brands/${prev.id}/`}>← {prev.name}</a>}
+      <a class="btn ghost" href="/brands/">全部 20 家</a>
+      {next && <a class="btn ghost" href={`/brands/${next.id}/`}>{next.name} →</a>}
+    </nav>
+  </Fragment>
+</Doc>

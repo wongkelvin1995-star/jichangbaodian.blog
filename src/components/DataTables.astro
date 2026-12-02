@@ -1,0 +1,165 @@
+---
+// 跨品牌数据表集合。kind 决定输出哪张表；limit 用于首页摘要。
+// 排序只使用可比的客观字段（标价、流量）；性能证据不做排序。
+import { brands, plans, evidence, lowestPlan, brandById } from '@/lib/data';
+import { formatFen, annualPerMonthFen, perGBFen, isRankablePrice } from '@/lib/pricing';
+import { trafficText } from '@/lib/match';
+import { COMPAT, SUB_STATUS_LABEL } from '@/data/compat';
+import type { Plan } from '@/lib/types';
+
+interface Props {
+  kind: 'monthly' | 'annual' | 'onetime' | 'coupons' | 'evidence' | 'compat' | 'lines' | 'premium' | 'status';
+  limit?: number;
+  order?: 'editor' | 'price';
+}
+const { kind, limit, order = 'editor' } = Astro.props;
+const cut = <T,>(a: T[]) => (limit ? a.slice(0, limit) : a);
+const bl = (id: string) => `/brands/${id}/`;
+const gbPrice = (p: Plan, digits: number): string => {
+  const v = perGBFen(p);
+  return v === null ? '—' : '¥' + (v / 100).toFixed(digits);
+};
+
+const monthly = brands.map((b) => ({ b, p: lowestPlan(b.id, 1) })).filter((x) => x.p !== null).map((x) => ({ b: x.b, p: x.p! }));
+const annual = brands.map((b) => ({ b, p: lowestPlan(b.id, 12) })).filter((x) => x.p !== null).map((x) => ({ b: x.b, p: x.p! }));
+if (order === 'price') {
+  monthly.sort((x, y) => x.p.priceFen - y.p.priceFen || x.b.editorOrder - y.b.editorOrder);
+  annual.sort((x, y) => x.p.priceFen - y.p.priceFen || x.b.editorOrder - y.b.editorOrder);
+}
+const onetime = plans.filter((p) => p.billing === 'one-time' && isRankablePrice(p));
+if (order === 'price') onetime.sort((x, y) => (perGBFen(x) ?? 1e9) - (perGBFen(y) ?? 1e9));
+const premium = plans.filter((p) => p.cycleMonths === 1 && p.priceFen >= 10000).sort((x, y) => brandById(x.brandId).editorOrder - brandById(y.brandId).editorOrder || x.priceFen - y.priceFen);
+const ev = [...evidence].sort((x, y) => (y.observedAt ?? '').localeCompare(x.observedAt ?? '') || brandById(x.brandId).editorOrder - brandById(y.brandId).editorOrder);
+const lineOf = (id: string) => brandById(id).network.find((n) => n.label === '线路')?.text ?? '资料未确认';
+const protoOf = (id: string) => brandById(id).network.find((n) => n.label === '协议')?.text ?? '资料未确认';
+---
+{kind === 'monthly' && (
+  <div class="table-wrap">
+    <table>
+      <caption>各品牌最低记录月付（历史公开档案标价，未叠加优惠码；{order === 'price' ? '按标价升序' : '按编辑展示顺序'}）。限时/活动档不保证在售。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col">月流量</th><th scope="col" class="num">月付标价</th><th scope="col" class="num">每 GB 标价</th></tr></thead>
+      <tbody>
+        {cut(monthly).map(({ b, p }) => (
+          <tr><th scope="row"><a href={bl(b.id)}>{b.name}</a></th><td>{p.name}{p.limited && <> <span class="tag warn">限时</span></>}</td><td>{trafficText(p)}</td><td class="num">{formatFen(p.priceFen)}</td><td class="num">{gbPrice(p, 3)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'annual' && (
+  <div class="table-wrap">
+    <table>
+      <caption>各品牌最低记录年付（一次付清）与折月价（年付总价 ÷ 12，仅用于换算，不是按月扣款；{order === 'price' ? '按年付标价升序' : '按编辑展示顺序'}）。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col">月流量</th><th scope="col" class="num">一次支付</th><th scope="col" class="num">折合每月</th></tr></thead>
+      <tbody>
+        {cut(annual).map(({ b, p }) => (
+          <tr><th scope="row"><a href={bl(b.id)}>{b.name}</a></th><td>{p.name}</td><td>{trafficText(p)}</td><td class="num">{formatFen(p.priceFen)}</td><td class="num">{formatFen(annualPerMonthFen(p.priceFen), { fixed: true })}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'onetime' && (
+  <div class="table-wrap">
+    <table>
+      <caption>一次性（不限时/按量）流量包：流量为总量，不是月流量（{order === 'price' ? '按每 GB 标价升序' : '按编辑展示顺序'}）。设备限制与有效期以购买页为准。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">流量包</th><th scope="col">总量</th><th scope="col" class="num">一次支付</th><th scope="col" class="num">每 GB 标价</th></tr></thead>
+      <tbody>
+        {cut(onetime).map((p) => (
+          <tr><th scope="row"><a href={bl(p.brandId)}>{brandById(p.brandId).name}</a></th><td>{p.name}</td><td>{trafficText(p)}</td><td class="num">{formatFen(p.priceFen)}</td><td class="num">{gbPrice(p, 2)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'coupons' && (
+  <div class="table-wrap">
+    <table>
+      <caption>优惠码一览（资料核查日 2026-12-01；折扣为用户确认，本站未独立验券；适用套餐均未确认，以结算页为准）。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">优惠码</th><th scope="col">折扣状态</th><th scope="col">历史记录的不适用档位 / 备注</th></tr></thead>
+      <tbody>
+        {cut(brands).map((b) => (
+          <tr>
+            <th scope="row"><a href={bl(b.id)}>{b.name}</a></th>
+            <td><code>{b.coupon.code}</code></td>
+            <td>{b.coupon.discountRate ? <span class="tag teal">8 折 · 用户确认</span> : <span class="tag warn">折扣未确认（公开参考新人 9 折，未验券）</span>}</td>
+            <td class="small">{b.coupon.historicalExclusions.length ? `历史记录：${b.coupon.historicalExclusions.join('、')}不适用；当前范围未复核。` : b.coupon.discountRate ? '适用套餐、周期及叠加条件未确认。' : '不套用 8 折；不计算折后价。'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'evidence' && (
+  <div class="table-wrap">
+    <table>
+      <caption>第三方历史测试记录（按日期倒序，仅为时间排列，不是性能排名）。各记录工具、地点、时段不同，不可横向比较。</caption>
+      <thead><tr><th scope="col">日期</th><th scope="col">品牌</th><th scope="col">原始条件与结果摘要</th><th scope="col">来源</th></tr></thead>
+      <tbody>
+        {cut(ev).map((e) => (
+          <tr><td class="num">{e.observedAt ?? '未注明'}</td><th scope="row"><a href={bl(e.brandId)}>{brandById(e.brandId).name}</a></th><td class="small">{e.conditions}</td><td class="small">{e.sourceUrl ? <a href={e.sourceUrl} rel="nofollow noopener external" target="_blank">{new URL(e.sourceUrl).hostname}</a> : '未提供'}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'compat' && (
+  <div class="table-wrap">
+    <table>
+      <caption>第三方订阅（Clash、Shadowrocket 等）公开资料状态。状态描述的是资料说法，不是本站验证结果；“未确认/冲突/曾暂停”一律不视为支持。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">第三方订阅资料状态</th><th scope="col">iOS 相关说法</th><th scope="col">源资料原文</th></tr></thead>
+      <tbody>
+        {cut(COMPAT).map((c) => (
+          <tr>
+            <th scope="row"><a href={bl(c.brandId)}>{brandById(c.brandId).name}</a></th>
+            <td><span class={`tag ${c.status === 'by-request-some-plans' || c.status === 'public-tutorial' || c.status === 'public-record' ? 'teal' : 'warn'}`}>{SUB_STATUS_LABEL[c.status]}</span>{c.plans.length > 0 && <span class="small"> 仅：{c.plans.join('、')}</span>}</td>
+            <td class="small">{c.ios ?? '资料未确认'}</td>
+            <td class="small">{c.quote}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'lines' && (
+  <div class="table-wrap">
+    <table>
+      <caption>各品牌线路与协议说法（品牌说明或第三方记录，均非独立线路验证）。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">线路说法</th><th scope="col">协议说法</th></tr></thead>
+      <tbody>
+        {cut(brands).map((b) => (<tr><th scope="row"><a href={bl(b.id)}>{b.name}</a></th><td class="small">{lineOf(b.id)}</td><td class="small">{protoOf(b.id)}</td></tr>))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'premium' && (
+  <div class="table-wrap">
+    <table>
+      <caption>月付标价 ¥100 及以上的档位（按编辑展示顺序；+ 为起价，定制档权益以客服约定为准）。价格高不代表质量已被验证。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">套餐</th><th scope="col">月流量</th><th scope="col" class="num">月付标价</th></tr></thead>
+      <tbody>
+        {cut(premium).map((p) => (<tr><th scope="row"><a href={bl(p.brandId)}>{brandById(p.brandId).name}</a></th><td>{p.name}{p.custom && <> <span class="tag">定制</span></>}</td><td>{trafficText(p)}</td><td class="num">¥{p.priceText}</td></tr>))}
+      </tbody>
+    </table>
+  </div>
+)}
+{kind === 'status' && (
+  <div class="table-wrap">
+    <table>
+      <caption>资料核验状态：说明每类信息由谁确认。核查日 2026-12-01 为源资料检索日，不是现场验券或实测日。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">优惠码折扣</th><th scope="col">推广链接归属</th><th scope="col">价格</th><th scope="col">第三方测试记录</th><th scope="col">自有实测</th></tr></thead>
+      <tbody>
+        {cut(brands).map((b) => (
+          <tr>
+            <th scope="row"><a href={bl(b.id)}>{b.name}</a></th>
+            <td>{b.coupon.discountRate ? <span class="tag teal">用户确认 8 折</span> : <span class="tag warn">未确认</span>}</td>
+            <td>{b.affiliateStatus === 'destination-unverified' ? <span class="tag warn">目的品牌待核实</span> : <span class="tag">用户提供，未独立核验</span>}</td>
+            <td><span class="tag">历史公开档案</span></td>
+            <td class="num">{evidence.filter((e) => e.brandId === b.id).length} 条</td>
+            <td><span class="tag">无</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}

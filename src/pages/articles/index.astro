@@ -1,0 +1,20 @@
+---
+import Doc from '@/layouts/Doc.astro';
+import Directory from '@/components/Directory.astro';
+import { getCollection } from 'astro:content';
+import { staticPage } from '@/lib/pages';
+const p = staticPage('/articles/');
+const all = await getCollection('articles');
+const of = (urls: string[]) => urls.map((u) => all.find((a) => a.data.url === `/articles/${u}/`)!).map((a) => ({ href: a.data.url, title: a.data.title, desc: a.data.summary }));
+const price = of(['annual-vs-monthly', 'discount-cost', 'pay-as-you-go', 'traffic-budget']);
+const risk = of(['subscription-privacy', 'device-limits', 'support-checklist', 'migration-checklist', 'read-speedtest']);
+const headings = [
+  { depth: 2, slug: 'price', text: '价格与流量' },
+  { depth: 2, slug: 'risk', text: '设备、隐私与售后' },
+];
+---
+<Doc h1="机场宝典文章" title={`${p.title} - 机场宝典`} description={p.description} path={p.url} headings={headings} wide>
+  <p class="prose">这里是比栏目指南更窄、更具体的专题文章，每篇解决一个付款前后会真实遇到的问题，带算例或步骤。栏目级的完整指南在<a href="/guide/">选购指南</a>。</p>
+  <section aria-labelledby="price"><h2 id="price">价格与流量</h2><Directory items={price} /></section>
+  <section aria-labelledby="risk"><h2 id="risk">设备、隐私与售后</h2><Directory items={risk} /></section>
+</Doc>

@@ -1,0 +1,64 @@
+---
+// 证据研究模板。
+import Doc from '@/layouts/Doc.astro';
+import DataTables from '@/components/DataTables.astro';
+import { staticPage } from '@/lib/pages';
+import { evidence, brands, dataset } from '@/lib/data';
+const p = staticPage('/evidence/');
+const sources = new Map<string, number>();
+for (const e of evidence) if (e.sourceUrl) sources.set(new URL(e.sourceUrl).hostname, (sources.get(new URL(e.sourceUrl).hostname) ?? 0) + 1);
+const without = brands.filter((b) => !evidence.some((e) => e.brandId === b.id));
+const headings = [
+  { depth: 2, slug: 'status', text: '现有证据的状态' },
+  { depth: 2, slug: 'records', text: '全部第三方记录' },
+  { depth: 2, slug: 'limits', text: '为什么不能横向比较' },
+  { depth: 2, slug: 'method', text: '本站自有实测的导入要求' },
+  { depth: 2, slug: 'sources', text: '原始来源' },
+];
+---
+<Doc h1="证据查阅：测试记录的条件、来源与局限" title={`${p.title} - 机场宝典`} description={p.description} path={p.url} headings={headings} wide>
+  <section class="prose" aria-labelledby="status">
+    <h2 id="status">现有证据的状态</h2>
+    <dl class="kv">
+      <dt>第三方历史测试记录</dt><dd>{evidence.length} 条，覆盖 {brands.length - without.length} 家品牌</dd>
+      <dt>本站自有实测</dt><dd>0 条（未取得原始截图，未现场测速）</dd>
+      <dt>资料核查日</dt><dd>{dataset.meta.sourceVerifiedDate}（源资料检索日，非测试日）</dd>
+      <dt>图表</dt><dd>不提供。没有可比数据，画图只会制造误导。</dd>
+    </dl>
+    <p>下表每一行都是第三方公开报告的文字摘要，保留原始日期、工具、地点与运营商。它们的用途是让你知道“公开资料里有过什么记录”，不是告诉你某家现在快或稳。</p>
+  </section>
+  <section aria-labelledby="records">
+    <h2 id="records">全部第三方记录</h2>
+    <DataTables kind="evidence" />
+    {without.length > 0 && <p class="small muted">源资料中没有可引用测试记录的品牌：{without.map((b) => b.name).join('、')}。</p>}
+  </section>
+  <section class="prose" aria-labelledby="limits">
+    <h2 id="limits">为什么不能横向比较</h2>
+    <ul>
+      <li><strong>测的东西不同。</strong>一批记录是“上海电信、Windows 品牌客户端”的延迟探测（样本条数、超时条数、延迟最小/中位/最大）；另一批是“珠海联通 5Gbps/9Gbps”机房环境的批量节点测试（样本数、异常数）；还有两条给的是平均下载速率与 RTT。延迟不能换算成带宽。</li>
+      <li><strong>时间不同。</strong>记录分布在 2026 年 7 月、8 月、10 月和 11 月，同一品牌几个月前后的状态可能完全不同。</li>
+      <li><strong>细节缺失。</strong>多条记录的工具版本、探测目标、对应哪一档套餐都未确认；源资料还指出某七月批次存在跨品牌数据重复疑点而未采用。</li>
+      <li><strong>来源可能相互转载。</strong>多个公开站点重复同一记录不构成独立验证。</li>
+    </ul>
+    <p>因此本站不发布速度榜和稳定性榜。读法见<a href="/articles/read-speedtest/">如何阅读一张网络测速截图</a>，评估思路见<a href="/recommend/stability/">如何判断长期稳定性</a>与<a href="/recommend/speed/">延迟与吞吐的区别</a>。</p>
+  </section>
+  <section class="prose" aria-labelledby="method">
+    <h2 id="method">本站自有实测的导入要求</h2>
+    <p>将来若导入真实截图，每条记录必须同时具备以下字段，缺一项即不发布为“本站实测”：</p>
+    <ol>
+      <li>测试工具与版本；</li>
+      <li>测试日期与时段（至少覆盖一个晚高峰）；</li>
+      <li>地点与运营商（做适当匿名化，只到城市与运营商）；</li>
+      <li>被测套餐档位与节点地区；</li>
+      <li>指标定义：延迟、下载、上传、超时各自如何统计；</li>
+      <li>原始截图存档，发布前遮盖 IP、订阅令牌、账号等敏感信息；</li>
+      <li>局限说明：单地点、单时段的结果不能推广到其他网络环境。</li>
+    </ol>
+    <p>只有在多家品牌满足相同工具、相同地点运营商、相同时段的条件时，才会考虑做同条件对比。</p>
+  </section>
+  <section class="prose" aria-labelledby="sources">
+    <h2 id="sources">原始来源</h2>
+    <ul>{[...sources.entries()].map(([host, n]) => <li>{host}：{n} 条记录</li>)}</ul>
+    <p class="small muted">来源链接在上表各行给出。以上均为第三方站点，本站未对其内容做独立验证，也不对其后续变更负责。</p>
+  </section>
+</Doc>

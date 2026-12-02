@@ -1,0 +1,24 @@
+---
+import Doc from '@/layouts/Doc.astro';
+import Directory from '@/components/Directory.astro';
+import { staticPage } from '@/lib/pages';
+import { TOOLS } from '@/lib/site';
+const p = staticPage('/tools/');
+const headings = [
+  { depth: 2, slug: 'all', text: '八个工具' },
+  { depth: 2, slug: 'principle', text: '工具的共同原则' },
+];
+---
+<Doc h1="机场选购工具中心" title={`${p.title} - 机场宝典`} description={p.description} path={p.url} headings={headings} wide>
+  <p class="prose">这些工具都运行在你的浏览器里，数据来自与全站相同的一份品牌资料库。推荐的使用顺序是：先<a href="/tools/traffic/">估流量</a>，再用<a href="/tools/match/">选购助手</a>筛出候选，放进<a href="/tools/compare/">比较</a>，最后过一遍<a href="/tools/checklist/">风险清单</a>。</p>
+  <section aria-labelledby="all"><h2 id="all">八个工具</h2><Directory items={TOOLS.map((t) => ({ href: t.href, title: t.name, desc: t.desc }))} /></section>
+  <section class="prose" aria-labelledby="principle">
+    <h2 id="principle">工具的共同原则</h2>
+    <ul>
+      <li>未知信息不视为支持，也不参与最低价筛选。</li>
+      <li>不展示未确认适用范围的折后价。</li>
+      <li>不收集订阅链接、账号、IP 或密钥；清单状态只存在本机。</li>
+      <li>未启用 JavaScript 时，每个工具页仍提供方法说明和静态数据表。</li>
+    </ul>
+  </section>
+</Doc>

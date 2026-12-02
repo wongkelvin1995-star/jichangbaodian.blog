@@ -1,0 +1,67 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import { COMPAT, SUB_STATUS_LABEL } from '@/data/compat';
+import { brandById, plansOf } from '@/lib/data';
+const headings = [
+  { depth: 2, slug: 'use', text: '筛选' },
+  { depth: 2, slug: 'read', text: '证据状态的含义' },
+];
+const rows = COMPAT.map((c) => {
+  const b = brandById(c.brandId);
+  const proto = b.network.find((n) => n.label === '协议')?.text ?? '资料未确认';
+  const planNames = [...new Set(plansOf(b.id).map((p) => p.name))];
+  return { c, b, proto, basis: ['by-request-some-plans', 'public-tutorial', 'public-record'].includes(c.status), search: `${b.name} ${b.aliases.join(' ')} ${planNames.join(' ')}`.toLowerCase() };
+});
+---
+<Tool url="/tools/compatibility/" h1="订阅兼容筛选" headings={headings}>
+  <p class="prose">这张表回答的不是“哪家支持 Clash”，而是“公开资料对每家的第三方订阅怎么说、证据到什么程度”。品牌提供官方客户端，不等于开放第三方订阅；同一品牌不同套餐的权限也可能不同。</p>
+  <section class="tool" aria-labelledby="use">
+    <h2 id="use" style="margin-top:0">筛选</h2>
+    <form id="compat-form">
+      <div class="field"><label for="k-status">证据状态</label>
+        <select id="k-status" name="status">
+          <option value="any">全部</option>
+          <option value="has-basis">有公开依据（仍须自行确认）</option>
+          {Object.entries(SUB_STATUS_LABEL).map(([k, v]) => <option value={k}>{v}</option>)}
+        </select>
+      </div>
+      <div class="field"><label for="k-proto">协议说法包含</label>
+        <select id="k-proto" name="proto"><option value="any">不限</option><option value="VLESS">VLESS</option><option value="SS">SS / Shadowsocks</option><option value="Trojan">Trojan</option><option value="AnyTLS">AnyTLS</option></select>
+      </div>
+      <div class="field"><label for="k-ios">设备</label>
+        <select id="k-ios" name="ios"><option value="any">不限</option><option value="ios">资料提及 iOS 方式</option></select>
+      </div>
+      <div class="field"><label for="k-plan">品牌或套餐名</label><input id="k-plan" name="plan" type="text" placeholder="例如 破晓" /></div>
+      <div class="tool-actions"><button class="btn ghost" type="reset">重置</button></div>
+    </form>
+    <p class="result-count" id="compat-count" aria-live="polite"></p>
+  </section>
+  <div class="table-wrap">
+    <table id="compat-table">
+      <caption>20 家品牌第三方订阅资料（源资料原文摘录；非本站验证）。</caption>
+      <thead><tr><th scope="col">品牌</th><th scope="col">证据状态</th><th scope="col">协议说法</th><th scope="col">iOS 相关说法</th><th scope="col">源资料原文</th></tr></thead>
+      <tbody>
+        {rows.map(({ c, b, proto, basis, search }) => (
+          <tr data-status={c.status} data-basis={basis ? '1' : '0'} data-proto={proto.replace('Shadowsocks', 'SS')} data-ios={c.ios ? '1' : '0'} data-search={search}>
+            <th scope="row"><a href={`/brands/${b.id}/`}>{b.name}</a></th>
+            <td><span class={`tag ${basis ? 'teal' : 'warn'}`}>{SUB_STATUS_LABEL[c.status]}</span>{c.plans.length > 0 && <span class="small"> 仅：{c.plans.join('、')}</span>}</td>
+            <td class="small">{proto}</td>
+            <td class="small">{c.ios ?? '资料未确认'}</td>
+            <td class="small">{c.quote}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <section class="prose" aria-labelledby="read">
+    <h2 id="read">证据状态的含义</h2>
+    <ul>
+      <li><strong>部分套餐可向客服申请</strong>：源资料列明了具体套餐（目前只有灵动云的破晓、凌霄）。</li>
+      <li><strong>公开教程 / 公开记录提及</strong>：有公开资料列出兼容客户端，但实际订阅格式与开放状态须向客服或后台确认。</li>
+      <li><strong>资料冲突</strong>：不同来源说法相反，不能当作支持。</li>
+      <li><strong>历史公告曾暂停</strong>：曾有暂停第三方订阅的公告，最新规则未知。</li>
+      <li><strong>未确认</strong>：公开资料没有明确说法。</li>
+    </ul>
+    <p>选“有公开依据”只会留下前两类。购买前的核对步骤见<a href="/clients/clash/">Clash 机场宝典</a>、<a href="/clients/shadowrocket/">小火箭机场宝典</a>和<a href="/guide/subscription/">机场订阅宝典</a>。本工具不需要也不接收任何订阅链接。</p>
+  </section>
+</Tool>

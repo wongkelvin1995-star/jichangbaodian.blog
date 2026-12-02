@@ -1,0 +1,44 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import ToolData from '@/components/ToolData.astro';
+import DataTables from '@/components/DataTables.astro';
+import { brands } from '@/lib/data';
+const headings = [
+  { depth: 2, slug: 'use', text: '选择套餐' },
+  { depth: 2, slug: 'read', text: '怎么读比较结果' },
+  { depth: 2, slug: 'example', text: '使用示例' },
+  { depth: 2, slug: 'static', text: '静态资料：一次性流量包' },
+];
+---
+<Tool url="/tools/compare/" h1="套餐比较" headings={headings}>
+  <p class="prose">选择 2–4 个真实套餐，工具把它们换算到同一组口径：一次应付金额、折合每月、流量口径和每 GB 标价。周期套餐与一次性流量包可以放在一起比，但两者的“流量”含义不同，结果中会分别标注。</p>
+  <section class="tool" aria-labelledby="use">
+    <h2 id="use" style="margin-top:0">选择套餐</h2>
+    <form onsubmit="return false">
+      <div class="field"><label for="cmp-brand">品牌</label><select id="cmp-brand">{brands.map((b) => <option value={b.id}>{b.name}</option>)}</select></div>
+      <div class="field"><label for="cmp-plan">套餐与周期</label><select id="cmp-plan"></select></div>
+      <div class="tool-actions"><button class="btn" type="button" id="cmp-add">加入比较</button><button class="btn ghost" type="button" id="cmp-clear">清空选择</button></div>
+    </form>
+    <ul id="cmp-chosen" aria-label="已选套餐" style="margin:14px 0 0;padding-left:1.2em"></ul>
+    <div class="result" id="cmp-result" aria-live="polite"></div>
+  </section>
+  <section class="prose" aria-labelledby="read">
+    <h2 id="read">怎么读比较结果</h2>
+    <ul>
+      <li><strong>一次应付</strong>是该周期要一次付清的标价；年付 ¥99 就是付 99 元。</li>
+      <li><strong>折合每月</strong>等于一次应付除以周期月数，只用于换算；一次性流量包没有这个数。</li>
+      <li><strong>每 GB 标价</strong>：周期套餐按“每月额度 × 月数”的名义总额度计算，前提是每月都用满；一次性包按总量计算。</li>
+      <li>所有金额均未叠加优惠码，带“起”的为起价。</li>
+    </ul>
+  </section>
+  <section class="prose" aria-labelledby="example">
+    <h2 id="example">使用示例</h2>
+    <p>把灵动云“拂风 · 月付 ¥20”（100GB/月）、灵动云“穿云 · 年付 ¥99”（70GB/月）和灵动云“闲云 · 一次性 ¥199”（150GB 总量）放在一起：月付每 GB 标价 ¥0.200；年包一次付 99 元、折合 ¥8.25/月、全年名义 840GB；闲云没有月均，每 GB 约 ¥1.327，适合用得少但不想按月续费的情况。</p>
+  </section>
+  <section aria-labelledby="static">
+    <h2 id="static">静态资料：一次性流量包</h2>
+    <DataTables kind="onetime" />
+    <p class="small muted">全部周期价格见<a href="/prices/">套餐价格表</a>。</p>
+  </section>
+  <ToolData />
+</Tool>

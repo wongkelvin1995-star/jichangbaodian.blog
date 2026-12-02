@@ -1,0 +1,41 @@
+---
+import Tool from '@/layouts/Tool.astro';
+import DataTables from '@/components/DataTables.astro';
+const headings = [
+  { depth: 2, slug: 'use', text: '开始计算' },
+  { depth: 2, slug: 'method', text: '计算方法' },
+  { depth: 2, slug: 'example', text: '使用示例' },
+  { depth: 2, slug: 'static', text: '静态资料：最低记录年付与折月' },
+];
+---
+<Tool url="/tools/cost/" h1="年付折月与优惠计算" headings={headings}>
+  <p class="prose">把结算页上看到的标价填进来，得到一次应付金额和折合每月的数字。折扣只有在你确认“结算页已显示该优惠码对这个套餐生效”之后才会被套用——本站资料中的 8 折是用户确认的折扣比例，具体适用哪些套餐并未确认。</p>
+  <section class="tool" aria-labelledby="use">
+    <h2 id="use" style="margin-top:0">开始计算</h2>
+    <form id="cost-form" novalidate>
+      <div class="field"><label for="c-price">标价（元，本次一次支付）</label><input id="c-price" name="price" type="text" inputmode="decimal" placeholder="例如 99" required /></div>
+      <div class="field"><label for="c-months">周期（月）</label><select id="c-months" name="months"><option value="1">1（月付）</option><option value="3">3（季付）</option><option value="6">6（半年）</option><option value="12" selected>12（年付）</option><option value="24">24（两年）</option><option value="36">36（三年）</option></select></div>
+      <div class="field"><label for="c-rate">折扣率</label><input id="c-rate" name="rate" type="text" inputmode="decimal" value="0.8" aria-describedby="c-rate-h" /><span class="hint" id="c-rate-h">8 折填 0.8，9 折填 0.9。</span></div>
+      <label class="check"><input type="checkbox" name="confirmed" id="c-confirmed" /> <span>结算页已确认该折扣适用于此套餐</span></label>
+      <div class="tool-actions"><button class="btn" type="submit">计算</button><button class="btn ghost" type="reset">清空</button></div>
+    </form>
+    <div class="result" id="cost-result" aria-live="polite"></div>
+  </section>
+  <section class="prose" aria-labelledby="method">
+    <h2 id="method">计算方法</h2>
+    <ul>
+      <li>金额先换算成“分”再计算，避免小数误差；最多接受两位小数。</li>
+      <li>实际应付 = 标价 × 折扣率（仅在勾选确认后），四舍五入到分。</li>
+      <li>折合每月 = 实际应付 ÷ 周期月数。它只是换算，付款仍是一次付清。</li>
+      <li>空值、负数、非数字、0 元、超出 0.01–1 的折扣都会被拒绝并给出提示。</li>
+    </ul>
+  </section>
+  <section class="prose" aria-labelledby="example">
+    <h2 id="example">使用示例</h2>
+    <p>标价 <code>99</code>、周期 12、未勾选确认：应付 ¥99.00，折合 ¥8.25/月。同样的输入勾选确认并保持 0.8：应付 ¥79.20，折合 ¥6.60/月。后一个数字只有在结算页真的显示折扣时才成立——例如灵动云的历史记录写明穿云年包不适用优惠码。更多核对步骤见<a href="/coupons/">机场优惠码说明</a>与<a href="/articles/annual-vs-monthly/">年付折月不等于月付</a>。</p>
+  </section>
+  <section aria-labelledby="static">
+    <h2 id="static">静态资料：最低记录年付与折月</h2>
+    <DataTables kind="annual" />
+  </section>
+</Tool>

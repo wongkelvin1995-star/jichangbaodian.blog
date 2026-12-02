@@ -1,0 +1,23 @@
+---
+// 推广链接：原样输出源资料 URL，rel="sponsored"。梯子云目的品牌未核实 → 不渲染为可点击购买按钮。
+import type { Brand } from '@/lib/types';
+interface Props {
+  brand: Brand;
+  compact?: boolean;
+}
+const { brand, compact = false } = Astro.props;
+const blocked = brand.affiliateStatus === 'destination-unverified';
+---
+{blocked ? (
+  <span class="aff-blocked small" data-affiliate-blocked={brand.id}>
+    <span class="tag warn">入口待核实</span>
+    {!compact && (
+      <span class="muted"> 指定推广链接（未作为购买按钮）：<code>{brand.affiliateUrl}</code></span>
+    )}
+  </span>
+) : (
+  <a class="btn" href={brand.affiliateUrl} rel="sponsored nofollow noopener" target="_blank" data-affiliate={brand.id}>
+    前往{brand.shortName}<span class="sr-only">（推广链接，新窗口打开）</span>
+    <span aria-hidden="true"> ↗</span>
+  </a>
+)}

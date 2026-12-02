@@ -1,0 +1,459 @@
+{
+  "generatedFrom": "dist/",
+  "counts": {
+    "htmlFiles": 81,
+    "indexable": 64,
+    "noindex": 17,
+    "sitemapUrls": 64,
+    "internalLinksChecked": 7193,
+    "externalAnchors": 254,
+    "affiliateAnchors": 68,
+    "keywordGroups": 22,
+    "keywords": 60,
+    "keywordsMissing": 0,
+    "homeModules": 30,
+    "articlePages": 30,
+    "duplicateParagraphs": 0,
+    "paragraphsCompared": 372,
+    "faqQuestions": 90,
+    "duplicateFaq": 0
+  },
+  "articleHanLengths": [
+    {
+      "url": "/annual/2026/",
+      "han": 2510
+    },
+    {
+      "url": "/articles/annual-vs-monthly/",
+      "han": 1908
+    },
+    {
+      "url": "/articles/device-limits/",
+      "han": 2087
+    },
+    {
+      "url": "/articles/discount-cost/",
+      "han": 1985
+    },
+    {
+      "url": "/articles/migration-checklist/",
+      "han": 2007
+    },
+    {
+      "url": "/articles/pay-as-you-go/",
+      "han": 1885
+    },
+    {
+      "url": "/articles/read-speedtest/",
+      "han": 2258
+    },
+    {
+      "url": "/articles/subscription-privacy/",
+      "han": 2092
+    },
+    {
+      "url": "/articles/support-checklist/",
+      "han": 1956
+    },
+    {
+      "url": "/articles/traffic-budget/",
+      "han": 1786
+    },
+    {
+      "url": "/clients/clash/",
+      "han": 2814
+    },
+    {
+      "url": "/clients/shadowrocket/",
+      "han": 2741
+    },
+    {
+      "url": "/coupons/",
+      "han": 2425
+    },
+    {
+      "url": "/guide/beginners/",
+      "han": 1970
+    },
+    {
+      "url": "/guide/buy/",
+      "han": 2058
+    },
+    {
+      "url": "/guide/choose/",
+      "han": 2159
+    },
+    {
+      "url": "/guide/lines/",
+      "han": 2852
+    },
+    {
+      "url": "/guide/network/",
+      "han": 2108
+    },
+    {
+      "url": "/guide/safety/",
+      "han": 2128
+    },
+    {
+      "url": "/guide/subscription/",
+      "han": 3018
+    },
+    {
+      "url": "/guide/usage/",
+      "han": 1975
+    },
+    {
+      "url": "/guide/vpn/",
+      "han": 2040
+    },
+    {
+      "url": "/knowledge/",
+      "han": 2166
+    },
+    {
+      "url": "/prices/",
+      "han": 3737
+    },
+    {
+      "url": "/rankings/",
+      "han": 2559
+    },
+    {
+      "url": "/recommend/budget/",
+      "han": 2094
+    },
+    {
+      "url": "/recommend/premium/",
+      "han": 2216
+    },
+    {
+      "url": "/recommend/speed/",
+      "han": 2713
+    },
+    {
+      "url": "/recommend/stability/",
+      "han": 2447
+    },
+    {
+      "url": "/recommend/",
+      "han": 3419
+    }
+  ],
+  "keywordCounts": [
+    {
+      "url": "/",
+      "word": "机场宝典",
+      "count": 7
+    },
+    {
+      "url": "/",
+      "word": "机场推荐宝典",
+      "count": 2
+    },
+    {
+      "url": "/",
+      "word": "机场选购宝典",
+      "count": 2
+    },
+    {
+      "url": "/",
+      "word": "机场大全宝典",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026机场宝典",
+      "count": 4
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026机场推荐宝典",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026科学上网宝典",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "机场宝典2026",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026机场推荐大全",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026热门机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026年底机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "2026年度机场精选",
+      "count": 1
+    },
+    {
+      "url": "/annual/2026/",
+      "word": "机场推荐2026",
+      "count": 1
+    },
+    {
+      "url": "/recommend/",
+      "word": "机场推荐",
+      "count": 9
+    },
+    {
+      "url": "/recommend/",
+      "word": "机场大全",
+      "count": 1
+    },
+    {
+      "url": "/recommend/",
+      "word": "优质机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/",
+      "word": "靠谱机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/",
+      "word": "精品机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/",
+      "word": "付费机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/guide/choose/",
+      "word": "2026机场选购指南",
+      "count": 1
+    },
+    {
+      "url": "/guide/choose/",
+      "word": "机场哪个好",
+      "count": 1
+    },
+    {
+      "url": "/guide/choose/",
+      "word": "机场怎么选",
+      "count": 7
+    },
+    {
+      "url": "/rankings/",
+      "word": "机场排行榜",
+      "count": 6
+    },
+    {
+      "url": "/rankings/",
+      "word": "机场排名",
+      "count": 1
+    },
+    {
+      "url": "/rankings/",
+      "word": "2026机场排行榜",
+      "count": 1
+    },
+    {
+      "url": "/recommend/stability/",
+      "word": "稳定机场推荐",
+      "count": 4
+    },
+    {
+      "url": "/recommend/stability/",
+      "word": "长期稳定机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/stability/",
+      "word": "2026稳定机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/budget/",
+      "word": "便宜机场推荐",
+      "count": 3
+    },
+    {
+      "url": "/recommend/budget/",
+      "word": "性价比机场推荐",
+      "count": 2
+    },
+    {
+      "url": "/recommend/budget/",
+      "word": "2026便宜机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/budget/",
+      "word": "2026性价比机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/speed/",
+      "word": "高速机场推荐",
+      "count": 3
+    },
+    {
+      "url": "/recommend/speed/",
+      "word": "2026高速机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/recommend/premium/",
+      "word": "高端机场推荐",
+      "count": 3
+    },
+    {
+      "url": "/recommend/premium/",
+      "word": "2026高端机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/guide/lines/",
+      "word": "2026专线机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/prices/",
+      "word": "机场套餐宝典",
+      "count": 4
+    },
+    {
+      "url": "/prices/",
+      "word": "2026机场套餐对比",
+      "count": 1
+    },
+    {
+      "url": "/coupons/",
+      "word": "2026机场优惠码",
+      "count": 1
+    },
+    {
+      "url": "/guide/buy/",
+      "word": "机场购买宝典",
+      "count": 4
+    },
+    {
+      "url": "/guide/buy/",
+      "word": "2026机场购买指南",
+      "count": 1
+    },
+    {
+      "url": "/guide/usage/",
+      "word": "机场使用宝典",
+      "count": 4
+    },
+    {
+      "url": "/guide/usage/",
+      "word": "机场教程宝典",
+      "count": 1
+    },
+    {
+      "url": "/guide/usage/",
+      "word": "2026机场使用教程",
+      "count": 1
+    },
+    {
+      "url": "/guide/subscription/",
+      "word": "机场订阅宝典",
+      "count": 4
+    },
+    {
+      "url": "/guide/subscription/",
+      "word": "机场节点宝典",
+      "count": 1
+    },
+    {
+      "url": "/guide/beginners/",
+      "word": "机场新手宝典",
+      "count": 2
+    },
+    {
+      "url": "/guide/safety/",
+      "word": "机场避坑宝典",
+      "count": 4
+    },
+    {
+      "url": "/guide/safety/",
+      "word": "2026机场避坑指南",
+      "count": 1
+    },
+    {
+      "url": "/guide/network/",
+      "word": "科学上网宝典",
+      "count": 4
+    },
+    {
+      "url": "/guide/network/",
+      "word": "翻墙机场宝典",
+      "count": 1
+    },
+    {
+      "url": "/guide/network/",
+      "word": "魔法梯子宝典",
+      "count": 1
+    },
+    {
+      "url": "/guide/network/",
+      "word": "科学上网机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/guide/network/",
+      "word": "魔法机场推荐",
+      "count": 1
+    },
+    {
+      "url": "/guide/vpn/",
+      "word": "机场VPN宝典",
+      "count": 2
+    },
+    {
+      "url": "/guide/vpn/",
+      "word": "VPN机场推荐",
+      "count": 4
+    },
+    {
+      "url": "/clients/clash/",
+      "word": "Clash机场宝典",
+      "count": 4
+    },
+    {
+      "url": "/clients/shadowrocket/",
+      "word": "小火箭机场宝典",
+      "count": 4
+    },
+    {
+      "url": "/knowledge/",
+      "word": "机场知识宝典",
+      "count": 4
+    }
+  ],
+  "failures": [],
+  "warnings": [
+    {
+      "url": "/brands/stardream/",
+      "msg": "请人工确认“本站实测”语境：…规则，不把历史资料冒充实时在售或本站实测。 资料…"
+    }
+  ],
+  "notVerified": [
+    "外部链接可达性与推广链接目的地",
+    "线上 HTTPS / www / 尾斜线跳转",
+    "真实 404 状态码（取决于托管平台配置）",
+    "Bing 实际抓取与收录",
+    "实地性能数据（LCP/CLS/INP）"
+  ]
+}

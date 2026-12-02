@@ -1,0 +1,25 @@
+---
+// 30 篇正文的统一路由：URL 来自 frontmatter.url（22 个关键词主页面中的 21 个 + 9 篇专题文章）。
+import { getCollection, render } from 'astro:content';
+import Doc from '@/layouts/Doc.astro';
+import ArticleBlocks from '@/components/ArticleBlocks.astro';
+import Disclosure from '@/components/Disclosure.astro';
+import { allPages } from '@/lib/pages';
+import { SITE } from '@/lib/site';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('articles');
+  return entries.map((entry) => ({ params: { slug: entry.data.url.replace(/^\/|\/$/g, '') }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const d = entry.data;
+const pages = await allPages();
+const related = d.related.map((href) => ({ href, title: pages.find((p) => p.url === href)?.title ?? href })).filter((r) => pages.some((p) => p.url === r.href));
+const title = d.seoTitle.includes(SITE.name) ? d.seoTitle : `${d.seoTitle} - ${SITE.name}`;
+---
+<Doc h1={d.title} title={title} description={d.description} path={d.url} headings={headings} summary={d.summary} published={d.published} updated={d.updated} faq={d.faq} related={related} article>
+  <Content />
+  <Fragment slot="blocks"><ArticleBlocks url={d.url} /></Fragment>
+  <Fragment slot="footer"><Disclosure /></Fragment>
+</Doc>

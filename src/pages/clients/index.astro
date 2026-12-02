@@ -1,0 +1,29 @@
+---
+import Doc from '@/layouts/Doc.astro';
+import Directory from '@/components/Directory.astro';
+import DataTables from '@/components/DataTables.astro';
+import { getCollection } from 'astro:content';
+import { staticPage } from '@/lib/pages';
+import { COMPAT, SUB_STATUS_LABEL } from '@/data/compat';
+import type { SubStatus } from '@/lib/match';
+const p = staticPage('/clients/');
+const all = await getCollection('articles');
+const items = ['/clients/clash/', '/clients/shadowrocket/', '/guide/subscription/'].map((u) => all.find((a) => a.data.url === u)!).map((a) => ({ href: a.data.url, title: a.data.title, desc: a.data.summary }));
+const counts = new Map<SubStatus, number>();
+for (const c of COMPAT) counts.set(c.status, (counts.get(c.status) ?? 0) + 1);
+const headings = [
+  { depth: 2, slug: 'guides', text: '客户端选购指南' },
+  { depth: 2, slug: 'summary', text: '20 家资料状态统计' },
+  { depth: 2, slug: 'table', text: '逐家对照' },
+];
+---
+<Doc h1="客户端中心：按套餐权限核对兼容性" title={`${p.title} - 机场宝典`} description={p.description} path={p.url} headings={headings} wide>
+  <p class="prose">能不能用 Clash 或小火箭（Shadowrocket），取决于<strong>具体套餐是否开放第三方订阅</strong>，而不是品牌名字。例如灵动云的资料写明：第三方订阅仅破晓、凌霄两档可联系客服申请，其他档使用官方客户端。本中心只整理公开资料的说法和证据状态，不提供客户端下载链接，也不发布任何订阅链接。</p>
+  <section aria-labelledby="guides"><h2 id="guides">客户端选购指南</h2><Directory items={items} /></section>
+  <section aria-labelledby="summary">
+    <h2 id="summary">20 家资料状态统计</h2>
+    <dl class="kv">{[...counts.entries()].map(([s, n]) => (<><dt>{SUB_STATUS_LABEL[s]}</dt><dd>{n} 家</dd></>))}</dl>
+    <p class="small muted">“未确认、资料冲突、曾暂停”都不能当作支持。可在<a href="/tools/compatibility/">订阅兼容筛选</a>中按状态过滤。</p>
+  </section>
+  <section aria-labelledby="table"><h2 id="table">逐家对照</h2><DataTables kind="compat" /></section>
+</Doc>

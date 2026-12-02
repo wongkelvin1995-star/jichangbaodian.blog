@@ -1,0 +1,36 @@
+---
+import Doc from '@/layouts/Doc.astro';
+import BrandCard from '@/components/BrandCard.astro';
+import DataTables from '@/components/DataTables.astro';
+import Disclosure from '@/components/Disclosure.astro';
+import { brands, plans, evidence, SOURCE_DATE } from '@/lib/data';
+import { staticPage } from '@/lib/pages';
+const p = staticPage('/brands/');
+const headings = [
+  { depth: 2, slug: 'fixed', text: '固定编辑展示的 12 家' },
+  { depth: 2, slug: 'rest', text: '其余 8 家' },
+  { depth: 2, slug: 'status', text: '资料核验状态' },
+  { depth: 2, slug: 'method', text: '数据库怎么建的' },
+];
+---
+<Doc h1="机场品牌数据库：20 家品牌资料与核验状态" title={`${p.title} - 机场宝典`} description={p.description} path={p.url} headings={headings} wide>
+  <p class="prose">数据库收录 {brands.length} 家品牌、{plans.length} 个套餐价格点和 {evidence.length} 条第三方历史测试记录，资料核查日为 {SOURCE_DATE}。卡片上的序号是<strong>编辑展示顺序</strong>：前 12 家为固定的商业/编辑安排，后 8 家沿用资料顺序，都不是性能排名。想按标价客观排序，请看<a href="/rankings/">机场排行榜</a>。</p>
+  <section aria-labelledby="fixed">
+    <h2 id="fixed">固定编辑展示的 12 家</h2>
+    <ul class="cards">{brands.filter((b) => b.editorFixed).map((b) => <BrandCard brand={b} />)}</ul>
+  </section>
+  <section aria-labelledby="rest">
+    <h2 id="rest">其余 8 家</h2>
+    <ul class="cards">{brands.filter((b) => !b.editorFixed).map((b) => <BrandCard brand={b} />)}</ul>
+  </section>
+  <section aria-labelledby="status">
+    <h2 id="status">资料核验状态</h2>
+    <DataTables kind="status" />
+  </section>
+  <section aria-labelledby="method" class="prose">
+    <h2 id="method">数据库怎么建的</h2>
+    <p>全部字段由构建脚本直接解析原始资料文件生成，并与品牌索引逐行校验：20 个品牌 ID 唯一、20 条指定推广链接与优惠码逐字一致、各品牌最低月付与最低年付和索引相符、年付折月等于年付总价除以 12。任何一项不一致，构建都会失败。</p>
+    <p>未知信息保留为“未确认”，不填 0，也不参与最低价筛选；带“+”的起价、限时档都保留原限定语。数据库是公开资料的整理，不是官方实时数据，购买时以结算页和客服答复为准。</p>
+  </section>
+  <Fragment slot="footer"><Disclosure /></Fragment>
+</Doc>

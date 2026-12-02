@@ -1,0 +1,23 @@
+---
+// 分类目录模板：栏目页的条目列表（标题 + 摘要）。
+interface Item {
+  href: string;
+  title: string;
+  desc: string;
+  tag?: string;
+}
+interface Props {
+  items: Item[];
+  heading?: 'h2' | 'h3';
+}
+const { items, heading: H = 'h3' } = Astro.props;
+---
+<ul class="cards">
+  {items.map((i) => (
+    <li class="card">
+      <H><a href={i.href}>{i.title}</a></H>
+      <p>{i.desc}</p>
+      {i.tag && <p><span class="tag gold">{i.tag}</span></p>}
+    </li>
+  ))}
+</ul>

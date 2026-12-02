@@ -1,0 +1,13 @@
+---
+interface Props {
+  affiliate?: boolean;
+}
+const { affiliate = true } = Astro.props;
+---
+<aside class="notice small" aria-label="资料与商业披露">
+  <p>
+    <strong>资料边界：</strong>本页价格、流量、线路与订阅说法来自历史公开档案（资料核查日 2026-12-01），非实时在售保证，也不是本站实测；优惠码折扣为用户确认，适用套餐以结算页为准。
+    {affiliate && <><strong>商业披露：</strong>“前往”按钮为推广链接，本站可能获得佣金；展示顺序为编辑安排，不是性能排名。</>}
+    详见<a href="/about/#disclosure">商业披露与编辑方法</a>、<a href="/evidence/">证据查阅</a>。
+  </p>
+</aside>

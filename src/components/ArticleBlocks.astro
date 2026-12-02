@@ -1,0 +1,95 @@
+---
+// 栏目主页面的数据区块：按 URL 选择与该页意图匹配的真实数据，避免各页输出同一批表格。
+import { brands, plans, evidence, SOURCE_DATE } from '@/lib/data';
+import { formatFen } from '@/lib/pricing';
+import DataTables from './DataTables.astro';
+import BrandCard from './BrandCard.astro';
+import PlanMatrix from './PlanMatrix.astro';
+interface Props {
+  url: string;
+}
+const { url } = Astro.props;
+const fixed = brands.filter((b) => b.editorFixed);
+const rest = brands.filter((b) => !b.editorFixed);
+const byMonth = new Map<string, number>();
+for (const e of evidence) if (e.observedAt) byMonth.set(e.observedAt.slice(0, 7), (byMonth.get(e.observedAt.slice(0, 7)) ?? 0) + 1);
+const months = [...byMonth.entries()].sort();
+const monthlyPrices = plans.filter((p) => p.cycleMonths === 1 && p.priceStatus === 'historical-listed' && !p.custom).map((p) => p.priceFen);
+const annualPrices = plans.filter((p) => p.cycleMonths === 12 && p.priceStatus === 'historical-listed').map((p) => p.priceFen);
+const conflicts = brands.flatMap((b) => b.priceNotes.filter((n) => /另有|冲突|不同|旧|历史/.test(n) && !/^主/.test(n)).map((n) => ({ b, n })));
+---
+{url === '/recommend/' && (
+  <section aria-labelledby="blk-editor">
+    <h2 id="blk-editor">编辑展示：20 家品牌资料卡</h2>
+    <p class="muted small">前 12 家为固定编辑展示顺序（商业/编辑安排），13–20 沿用资料顺序。序号不是性能排名；按标价的客观排序见<a href="/rankings/">机场排行榜</a>。</p>
+    <ul class="cards">{fixed.map((b) => <BrandCard brand={b} />)}</ul>
+    <h3>其余 8 家</h3>
+    <ul class="cards">{rest.map((b) => <BrandCard brand={b} heading="h4" />)}</ul>
+  </section>
+)}
+{url === '/rankings/' && (
+  <section aria-labelledby="blk-rank">
+    <h2 id="blk-rank">数据排序：仅按可比的标价字段</h2>
+    <p class="muted small">以下两张表按历史标价升序排列，只说明“谁的记录标价更低”，不代表速度、稳定性或服务质量。起价（+）与流量未确认的套餐不参与。</p>
+    <h3>最低记录月付（按标价升序）</h3>
+    <DataTables kind="monthly" order="price" />
+    <h3>最低记录年付（按一次支付金额升序）</h3>
+    <DataTables kind="annual" order="price" />
+    <h3>编辑展示顺序（商业/编辑安排）</h3>
+    <ol>{brands.map((b) => <li><a href={`/brands/${b.id}/`}>{b.name}</a>{b.editorFixed ? '（固定）' : ''}</li>)}</ol>
+    <h3>为什么没有性能榜</h3>
+    <p>截至 {SOURCE_DATE}，资料库共 {evidence.length} 条第三方历史测试记录，工具、地点、运营商、时段各不相同，且本站没有自有测试，不满足同条件比较的前提，因此不发布速度或稳定性排名。原始记录见<a href="/evidence/">证据查阅</a>。</p>
+  </section>
+)}
+{url === '/prices/' && (
+  <section aria-labelledby="blk-prices">
+    <h2 id="blk-prices">20 家品牌套餐价格表</h2>
+    <p class="muted small">按编辑展示顺序排列。单位：人民币元，均为未叠加优惠码的历史公开档案标价。</p>
+    {brands.map((b) => (
+      <>
+        <h3 id={`price-${b.id}`} class="tool-actions"><a href={`/brands/${b.id}/`}>{b.name}</a> <button type="button" class="fav-btn" data-fav-brand={b.id} aria-pressed="false" aria-label={`收藏${b.name}`}>☆ 收藏</button></h3>
+        <PlanMatrix brandId={b.id} caption={false} />
+        {b.priceNotes.filter((n) => !/^主/.test(n)).map((n) => <p class="small muted">{n}</p>)}
+      </>
+    ))}
+  </section>
+)}
+{url === '/coupons/' && (
+  <section aria-labelledby="blk-coupons"><h2 id="blk-coupons">20 家品牌优惠码一览</h2><DataTables kind="coupons" /><p class="small muted">需要按自己看到的结算页金额计算时，使用<a href="/tools/cost/">年付/优惠计算</a>：只有勾选“结算页已确认适用”才会套用折扣。</p></section>
+)}
+{url === '/recommend/budget/' && (
+  <section aria-labelledby="blk-budget"><h2 id="blk-budget">低价档位数据（按标价升序）</h2><DataTables kind="annual" order="price" limit={10} /><DataTables kind="monthly" order="price" limit={10} /></section>
+)}
+{url === '/recommend/premium/' && (
+  <section aria-labelledby="blk-premium"><h2 id="blk-premium">高预算档位数据</h2><DataTables kind="premium" /></section>
+)}
+{(url === '/recommend/speed/' || url === '/recommend/stability/') && (
+  <section aria-labelledby="blk-ev"><h2 id="blk-ev">现有第三方记录（不可比，不排名）</h2><DataTables kind="evidence" limit={url === '/recommend/speed/' ? undefined : 12} /><p class="small muted">完整条件、来源与局限见<a href="/evidence/">证据查阅</a>。</p></section>
+)}
+{url === '/guide/lines/' && (
+  <section aria-labelledby="blk-lines"><h2 id="blk-lines">各品牌线路说法对照</h2><DataTables kind="lines" /></section>
+)}
+{(url === '/clients/clash/' || url === '/clients/shadowrocket/' || url === '/guide/subscription/') && (
+  <section aria-labelledby="blk-compat"><h2 id="blk-compat">各品牌订阅资料状态</h2><DataTables kind="compat" /><p class="small muted">可在<a href="/tools/compatibility/">订阅兼容筛选</a>中按证据状态过滤。</p></section>
+)}
+{url === '/annual/2026/' && (
+  <section aria-labelledby="blk-annual">
+    <h2 id="blk-annual">2026 年度档案数据（截至 {SOURCE_DATE}）</h2>
+    <dl class="kv">
+      <dt>收录品牌</dt><dd>{brands.length} 家</dd>
+      <dt>套餐价格点</dt><dd>{plans.length} 个</dd>
+      <dt>常规月付标价区间</dt><dd>{formatFen(Math.min(...monthlyPrices))} – {formatFen(Math.max(...monthlyPrices))}（不含定制档）</dd>
+      <dt>年付标价区间</dt><dd>{formatFen(Math.min(...annualPrices))} – {formatFen(Math.max(...annualPrices))}（一次付清）</dd>
+      <dt>第三方测试记录</dt><dd>{evidence.length} 条；本站自有实测 0 条</dd>
+    </dl>
+    <h3>年内第三方测试记录的月份分布</h3>
+    <div class="table-wrap">
+      <table><thead><tr><th scope="col">月份</th><th scope="col" class="num">记录条数</th></tr></thead>
+        <tbody>{months.map(([m, n]) => <tr><th scope="row">{m}</th><td class="num">{n}</td></tr>)}</tbody></table>
+    </div>
+    <h3>年内各品牌最低记录年付</h3>
+    <DataTables kind="annual" />
+    <h3>资料冲突与待核实清单</h3>
+    <ul class="small">{conflicts.map(({ b, n }) => <li><a href={`/brands/${b.id}/`}>{b.name}</a>：{n}</li>)}</ul>
+  </section>
+)}

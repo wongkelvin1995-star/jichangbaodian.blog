@@ -1,0 +1,11 @@
+---
+// 把构建期数据以 JSON 内嵌，供工具脚本读取（无额外请求）。
+import { plans, brands } from '@/lib/data';
+import { subStatusByBrand, subPlansByBrand } from '@/data/compat';
+const payload = {
+  plans,
+  brandNames: Object.fromEntries(brands.map((b) => [b.id, b.name])),
+  ctx: { subStatusByBrand, subPlansByBrand },
+};
+---
+<script type="application/json" id="tool-data" set:html={JSON.stringify(payload).replace(/</g, '\\u003c')} />

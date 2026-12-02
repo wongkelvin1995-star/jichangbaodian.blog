@@ -1,0 +1,23 @@
+---
+import Tool from '@/layouts/Tool.astro';
+const headings = [{ depth: 2, slug: 'browse', text: '不搜索也能找到的入口' }];
+---
+<Tool url="/search/" h1="全站搜索" headings={headings}>
+  <p class="prose">检索范围是全站的品牌档案、套餐名称、指南与文章。索引在网站构建时生成，输入后在浏览器本地匹配，搜索词不会发送到服务器。</p>
+  <section class="tool" aria-label="搜索">
+    <form id="search-form" role="search" action="/search/" method="get">
+      <div class="field" style="grid-column:1/-1"><label for="search-q">关键词</label><input id="search-q" name="q" type="search" placeholder="例如 灵动云、年付、优惠码、订阅" autocomplete="off" /></div>
+      <div class="tool-actions"><button class="btn" type="submit">搜索</button></div>
+    </form>
+    <div class="result" id="search-result" aria-live="polite"></div>
+  </section>
+  <section class="prose" aria-labelledby="browse">
+    <h2 id="browse">不搜索也能找到的入口</h2>
+    <ul>
+      <li><a href="/brands/">20 家品牌数据库</a>：按编辑展示顺序浏览全部品牌档案。</li>
+      <li><a href="/prices/">套餐价格表</a>与<a href="/coupons/">优惠码中心</a>。</li>
+      <li><a href="/guide/">选购指南目录</a>与<a href="/articles/">全部文章</a>。</li>
+      <li><a href="/tools/">工具中心</a>。</li>
+    </ul>
+  </section>
+</Tool>
